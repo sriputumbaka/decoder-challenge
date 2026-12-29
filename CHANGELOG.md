@@ -8,9 +8,15 @@ A version is frozen by the commit that sets `frozen` in `suite/suite.json`, and 
 
 Not in force. These changes apply once `version` in `suite/suite.json` is 0.3.0 or later.
 
-### Reported-only tasks
+### Reported-only tasks and held-out codes
 
 - A reported-only task can be open to entries of more than one track. `transversal-cnot.50-2-5`, on the qLDPC track, is also decoded by `general` entries on the `surface-memory` track. Its model is not decomposed into edges, so a matching decoder that needs that is shown as DNF there, with no other effect ([#281](https://github.com/unitaryfoundation/decoder-challenge/issues/281)).
+- Two slow reported-only tasks get three times the shots, and the reference decoder 30 minutes for them instead of 10: 600 shots per basis on `noncss-memory.108-12-6` and 1,350 on `si1000.30-4-6` ([#296](https://github.com/unitaryfoundation/decoder-challenge/issues/296)).
+- Each held-out `qldpc-memory` code has a shot budget of its own, sized to its speed: 100 to 1,000 shots per basis instead of 200 for all, about 550 on average. The time limits do not change ([#296](https://github.com/unitaryfoundation/decoder-challenge/issues/296)).
+
+### Time categories
+
+- On a 1x budget under 650 shots per basis, the calibration decodes at least 100 shots per basis instead of 300, so that a slower code fits in one job. No task of version 0.2 has so small a 1x budget, and the 10x cap does not change ([#296](https://github.com/unitaryfoundation/decoder-challenge/issues/296)).
 
 ## 0.2.0
 
