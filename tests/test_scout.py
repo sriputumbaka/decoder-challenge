@@ -1,5 +1,6 @@
 """freeze/scout.py: the plan of the v0.2 scouting runs, and how its receipts are pooled."""
 
+import contextlib
 import json
 import pathlib
 import sys
@@ -9,6 +10,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "freeze"))
+sys.path.insert(0, str(ROOT / "evaluator"))
 import common  # noqa: E402
 import scout  # noqa: E402
 
@@ -36,7 +38,9 @@ def test_the_config_is_consistent():
     assert len(set(common.SEED_RANGES.values())) == len(common.SEED_RANGES)
     # The stages' chunks never overlap, so a rate chosen from the pilot is scouted on fresh shots.
     assert c["pilot"]["chunks"] <= scout.FIRST_CHUNK["scout"]
-    suite_ids = {t["id"].rsplit("-", 2)[0] for t in common.suite()["tasks"]}
+    # The codes scouted for v0.2 were not in v0.1. Four of them are tasks now.
+    first = json.loads((ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())["tasks"]
+    suite_ids = {t["id"].rsplit("-", 2)[0] for t in first}
     assert not suite_ids & {f"qldpc-memory.{x}" for x in c["codes"]}
     for name in c["decoders"]:
         assert scout.decoder(name) is not None
@@ -102,14 +106,17 @@ def ranked(monkeypatch):
     scout.CONFIG.update(default)
 
 
-def test_the_ranked_config_runs_the_next_versions_tasks(ranked):
-    """The rates, codes and redundancy are suite/next.json's, so what is tuned is what will be ranked."""
+def test_the_ranked_config_ran_the_tasks_of_v0_2(ranked):
+    """The rates, codes and redundancy are the suite's, so what was tuned is what is ranked. [[90,4,9]] is
+    the exception: it was tuned at p = 0.004 and is ranked at 0.0045, where its record was timed again (issue #285)."""
     # The color code is tuned from its own config (issue #181), so only this config's codes are compared.
-    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "next.json").read_text())["tasks"]
+    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "suite.json").read_text())["tasks"]
              if t["code"] in ranked["codes"]}
     assert len(tasks) == 2 * len(ranked["codes"])
     for stage in ("scout", "timing"):
         cells = {(j["code"], j["p"]) for j in scout.plan(stage)}
+        assert ("90-4-9", 0.004) in cells
+        cells = cells - {("90-4-9", 0.004)} | {("90-4-9", 0.0045)}
         assert cells == {(t["code"], t["p"]) for t in tasks.values()}
         for code, p in cells:
             for basis in "XZ":
@@ -180,26 +187,128 @@ def test_the_v01_config_times_the_proposed_1x_records_on_the_tasks_of_the_suite(
     ranked.clear()
     ranked.update(json.loads(path.read_text()))
     pinned = json.loads((ROOT / "suite" / "tasks" / "MANIFEST.json").read_text())["tasks"]
-    proposed = json.loads((ROOT / "suite" / "next.json").read_text())["baselines"]
+    first = json.loads((ROOT / "board" / "leaders.json").read_text())["leaders"]
     assert not any(scout.plan(s) for s in scout.FIRST_CHUNK)
     cells = {(j["code"], j["p"]) for j in scout.plan("timing")}
-    assert {c for c, _ in cells} == {t["code"] for t in common.suite()["tasks"]
+    assert {c for c, _ in cells} == {t["code"] for t in json.loads(
+        (ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())["tasks"]
                                      if t["role"] == "scored" and t["track"] == "qldpc-memory"}
     for code, p in cells:
         for basis in "XZ":
             t = scout.task(code, basis, p)
             assert t["redundancy"] == pinned[t["id"]]["emlint"]["context"]["expected_redundancy"]
         timed = {scout.resolve(n)[0] for n in scout.names("timing", code)}
-        assert {"bplsd", "relay_nconv5", proposed[f"qldpc-memory.{code}.1x"]} <= timed
+        assert {"bplsd", "relay_nconv5", first[f"qldpc-memory.{code}.1x|initial"]["decoder"].split(":")[1]} <= timed
     # Two names of one setting: the tuning's results on relay_n5_g035_bb are relay_nconv5's.
     assert baselines.RELAY_GRID["relay_n5_g035_bb"] == dict(baselines.RELAY, stop_nconv=5)
+
+
+# ---------------------------------------------------------------- timing the candidates of v0.3
+
+V03 = {"erasure.49-1-7": {0.02}, "si1000.30-4-6": {0.0025}, "noncss-memory.108-12-6": {0.003}, "biased.48-4-7": {0.003},
+       "transversal-cnot.50-2-5": {0.003}, "qldpc-memory.72-12-6": {0.003}, "qldpc-memory.102-8-6": {0.003},
+       "qldpc-memory.144-12-12": {0.003}, "qldpc-memory.150-30-10": {0.002}, "surface-memory.49-1-7": {0.0015, 0.0012},
+       "surface-memory.25-1-5": {0.001}}
+
+
+def load_v03(name):
+    scout.CONFIG.clear()
+    scout.CONFIG.update(json.loads((ROOT / "freeze" / f"{name}.json").read_text()))
+
+
+@pytest.mark.parametrize("name, tasks", [("scout_v03", V03), ("scout_v03_90-4-9", {"qldpc-memory.90-4-9": {0.0045}})])
+def test_the_v03_configs_time_every_candidate_five_times(ranked, name, tasks):
+    load_v03(name)
+    assert not any(scout.plan(s) for s in scout.FIRST_CHUNK)
+    jobs = scout.plan("timing")
+    assert sorted((j["code"], j["p"], j["repeat"]) for j in jobs) == sorted(
+        (c, p, r) for c, ps in tasks.items() for p in ps for r in range(5))
+    assert set(ranked["codes"]) == set(ranked["timing"]["decoders"]) == set(tasks)
+    for code, ps in tasks.items():
+        assert scout.names("timing", code)[0] == "bplsd0"
+        assert all(scout.decoder(n) is not None for n in scout.names("timing", code))
+        assert {scout.task(code, b, p)["id"] for b in scout.bases(code) for p in ps} == {
+            f"{code}-{b.lower()}-p{p}" for b in scout.bases(code) for p in ps}
+
+
+def test_the_v03_tasks_that_are_reported_today_are_built_the_same_way(ranked):
+    """Their noise, generators and lint settings are suite/reported.json's, so what is timed is what was scouted."""
+    import importlib.util
+    import reported
+    spec = importlib.util.spec_from_file_location("suite_build", ROOT / "suite" / "build.py")  # not site/build.py
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    load_v03("scout_v03")
+    entries = {e["name"]: e for e in json.loads((ROOT / "suite" / "reported.json").read_text())["tasks"]}
+    shared = set(V03) & set(entries)
+    assert shared == {"erasure.49-1-7", "si1000.30-4-6", "noncss-memory.108-12-6", "biased.48-4-7", "transversal-cnot.50-2-5"}
+    for name in shared:
+        want = {t["id"]: t for t in reported.tasks(entries[name])}
+        got = {t["id"]: t for t in (scout.task(name, b, p) for b in scout.bases(name) for p in V03[name])}
+        assert set(got) == set(want)
+        for tid, t in got.items():
+            build.check_task(t)
+            assert build.lint_settings(t) == build.lint_settings(want[tid])
+            assert [t.get(k) for k in ("track", "code", "basis", "p", "noise", "source", "dem_options")] == [
+                want[tid].get(k) for k in ("track", "code", "basis", "p", "noise", "source", "dem_options")]
+
+
+def measured(monkeypatch, code, p, repeat):
+    import build
+    import timing
+    calls = {}
+    monkeypatch.setattr(build, "build", lambda board, tasks: calls.update(built=[t["id"] for t in tasks]))
+    monkeypatch.setattr(timing, "measure", lambda name, tasks, settings, out, **kw: calls.update(
+        name=name, settings=settings, **kw))
+    scout.run_timing(code, p, repeat, None, None)
+    return calls
+
+
+def test_two_rates_of_one_task_have_receipts_of_their_own_and_a_repeat_its_own_shots(ranked, monkeypatch):
+    load_v03("scout_v03")
+    calls = [measured(monkeypatch, "surface-memory.49-1-7", p, r) for p in (0.0015, 0.0012) for r in (0, 1)]
+    assert [(c["name"], c["tag"], c["chunk"]) for c in calls] == [
+        ("surface-memory.49-1-7-p0.0015", "r0", 0), ("surface-memory.49-1-7-p0.0015", "r1", 1),
+        ("surface-memory.49-1-7-p0.0012", "r0", 0), ("surface-memory.49-1-7-p0.0012", "r1", 1)]
+    one_basis = measured(monkeypatch, "biased.48-4-7", 0.003, 0)
+    assert one_basis["built"] == ["biased.48-4-7-x-p0.003"] and one_basis["name"] == "biased.48-4-7"
+
+
+def test_a_slow_decoder_gets_the_shots_the_config_fixes(ranked, monkeypatch):
+    load_v03("scout_v03")
+    assert measured(monkeypatch, "qldpc-memory.144-12-12", 0.003, 0)["fixed_shots"] == {"bplsd": 20}
+    assert measured(monkeypatch, "qldpc-memory.72-12-6", 0.003, 0)["fixed_shots"] == {}
+    load_v03("scout_v03_90-4-9")
+    calls = measured(monkeypatch, "qldpc-memory.90-4-9", 0.0045, 0)
+    assert set(calls["fixed_shots"]) == set(calls["settings"])  # every decoder there
+    ranked["timing"]["shots_per_basis"]["qldpc-memory.90-4-9"]["relaybp"] = 40
+    with pytest.raises(SystemExit, match="does not time"):
+        measured(monkeypatch, "qldpc-memory.90-4-9", 0.0045, 0)
+
+
+@pytest.mark.parametrize("bases", ["XZ", "X"])
+@pytest.mark.parametrize("shots", [None, 20])
+def test_the_time_per_shot_counts_the_bases_that_ran(monkeypatch, bases, shots):
+    """A decoder that takes 2 s a shot after 5 s of start-up, on one basis or two, with a probe or without."""
+    import timing
+    runs = []
+
+    def run_once(tasks, decoder, n, image, wd, label, timeout_s, sub, chunk):
+        runs.append((label, n, chunk))
+        return {"wall_seconds": 5 + 2 * n * len(tasks), "failures": {t["basis"].lower(): n // 10 for t in tasks}}
+    monkeypatch.setattr(timing, "run_once", run_once)
+    monkeypatch.setattr(timing.sandbox, "work_dir", lambda image, dir: contextlib.nullcontext("unused"))
+    r = timing.time_decoder([{"basis": b} for b in bases], "bplsd", None, "image", 2000, 20_000, 60, chunk=3, shots=shots)
+    n = shots or 1000 // len(bases)
+    assert runs == [("zero", 0, 3), *([] if shots else [("probe", 50, 3)]), ("main", n, 3)]
+    assert r["seconds_per_shot"] == 2 and r["lfr_pooled"] == 0.1 and (r["probe"] is None) == bool(shots)
 
 
 def test_the_workflow_offers_every_stage_and_the_configs_it_checks():
     text = (ROOT / ".github" / "workflows" / "scout.yml").read_text()
     assert f"options: [{', '.join(scout.STAGES)}]" in text and f"in {'|'.join(scout.STAGES)})" in text
-    for name in ("scout", "scout_ranked", "scout_color", "scout_v01"):
+    for name in ("scout", "scout_ranked", "scout_color", "scout_v01", "scout_v03", "scout_v03_90-4-9"):
         assert (ROOT / "freeze" / f"{name}.json").is_file()
-    assert "options: [scout, scout_ranked, scout_color, scout_v01]" in text
-    assert "in scout|scout_ranked|scout_color|scout_v01)" in text
+    assert "options: [scout, scout_ranked, scout_color, scout_v01, scout_v03, scout_v03_90-4-9]" in text
+    assert "in scout|scout_ranked|scout_color|scout_v01|scout_v03|scout_v03_90-4-9)" in text
     assert "      max-parallel: 10\n" in text and "max-parallel: 20" not in text

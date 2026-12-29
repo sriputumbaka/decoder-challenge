@@ -1,7 +1,7 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/pr_diagnosis_comment.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
-#   adapted: reads the failed jobs' logs through the jobs API and quotes the failed checks' groups (this repository's checks print no fixed vocabulary); strips control and ANSI sequences and caps the log read; accepts runs from either pull-request event; checks the event's pull request against the run's head and this repository; points at run_pr_checks.py to reproduce
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
+#   adapted: reads the failed jobs' logs through the jobs API and quotes the failed checks' groups (this repository's checks print no fixed vocabulary); strips control and ANSI sequences and caps the log read; accepts runs from either pull-request event; checks the event's pull request against the run's head and this repository; points at run_pr_checks.py to reproduce; ported is_current_pr_head stale-run guard (61ec82b); receipts artifact summary not ported
 """Post or update one diagnosis comment on a pull request whose pr-checks run failed.
 
 Runs from .github/workflows/pr-diagnosis.yml on the default branch, under
@@ -148,6 +148,16 @@ def existing_comment(repo, pr):
     return None
 
 
+def is_current_pr_head(repo: str, pr: int, head: str) -> bool:
+    """True only if PR's current head SHA still matches the completed run's SHA."""
+    try:
+        info = json.loads(gh("api", f"repos/{repo}/pulls/{pr}"))
+    except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
+        print(f"could not verify current head for PR #{pr}: {e}")
+        return False
+    return isinstance(info, dict) and (info.get("head") or {}).get("sha") == head
+
+
 def find_pr(repo: str, head: str, prs: list, head_owner: str = "", head_branch: str = ""):
     """The number of the open PR this workflow_run belongs to, or None.
 
@@ -232,6 +242,9 @@ def main():
     pr = find_pr(repo, head, prs, os.environ.get("HEAD_OWNER", ""), os.environ.get("HEAD_BRANCH", ""))
     if pr is None:
         print("no open pull request at this run's commit; nothing to do")
+        return 0
+    if prs and not is_current_pr_head(repo, pr, head):
+        print(f"PR #{pr} has moved past {head[:7]}; skipping stale diagnosis")
         return 0
     cid = existing_comment(repo, pr)
     if conclusion == "success":

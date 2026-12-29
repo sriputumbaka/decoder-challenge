@@ -1,0 +1,218 @@
+{
+ "label": "draft",
+ "cpu_models": [
+  "AMD EPYC 7763 64-Core Processor",
+  "AMD EPYC 9V74 80-Core Processor",
+  "INTEL(R) XEON(R) PLATINUM 8573C",
+  "Intel(R) Xeon(R) 6975P-C"
+ ],
+ "failures": [],
+ "tasks": {
+  "color-memory.37-1-7": {
+   "bplsd": {
+    "runs": [
+     {
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "fixed": 0.84675,
+      "per_shot": 0.4028675396505376,
+      "peak_mb": 67.82421875,
+      "shots": 744,
+      "lfr": 0.043010752688172046
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.940243,
+      "per_shot": 0.40242060163710774,
+      "peak_mb": 68.4921875,
+      "shots": 733,
+      "lfr": 0.040927694406548434
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.747283,
+      "per_shot": 0.3112795630965005,
+      "peak_mb": 68.703125,
+      "shots": 943,
+      "lfr": 0.031813361611876985
+     },
+     {
+      "cpu": "Intel(R) Xeon(R) 6975P-C",
+      "fixed": 0.635567,
+      "per_shot": 0.3117141240951396,
+      "peak_mb": 68.4765625,
+      "shots": 967,
+      "lfr": 0.040847983453981385
+     },
+     {
+      "cpu": "AMD EPYC 7763 64-Core Processor",
+      "fixed": 0.930994,
+      "per_shot": 0.34132452445961314,
+      "peak_mb": 68.79296875,
+      "shots": 879,
+      "lfr": 0.047212741751990896
+     }
+    ],
+    "fixed_seconds_median": 0.84675,
+    "seconds_per_shot_median": 0.34132452445961314,
+    "seconds_per_shot_range": [
+     0.3112795630965005,
+     0.4028675396505376
+    ],
+    "peak_mb_max": 68.79296875
+   },
+   "relay_n1_g065_bb": {
+    "runs": [
+     {
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "fixed": 0.856082,
+      "per_shot": 0.1624371225360699,
+      "peak_mb": 63.3828125,
+      "shots": 4921,
+      "lfr": 0.031904084535663485
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.954685,
+      "per_shot": 0.16991259349936683,
+      "peak_mb": 63.453125,
+      "shots": 4738,
+      "lfr": 0.03271422541156606
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.733072,
+      "per_shot": 0.1302515,
+      "peak_mb": 63.61328125,
+      "shots": 6060,
+      "lfr": 0.031023102310231022
+     },
+     {
+      "cpu": "Intel(R) Xeon(R) 6975P-C",
+      "fixed": 0.628173,
+      "per_shot": 0.13030951784007644,
+      "peak_mb": 65.0390625,
+      "shots": 6278,
+      "lfr": 0.03114049060210258
+     },
+     {
+      "cpu": "AMD EPYC 7763 64-Core Processor",
+      "fixed": 0.935161,
+      "per_shot": 0.16560882831895643,
+      "peak_mb": 63.62109375,
+      "shots": 4753,
+      "lfr": 0.028718703976435934
+     }
+    ],
+    "fixed_seconds_median": 0.856082,
+    "seconds_per_shot_median": 0.1624371225360699,
+    "seconds_per_shot_range": [
+     0.1302515,
+     0.16991259349936683
+    ],
+    "peak_mb_max": 65.0390625
+   },
+   "relay_n10_g065_sf": {
+    "runs": [
+     {
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "fixed": 0.870564,
+      "per_shot": 0.4557629110122358,
+      "peak_mb": 63.22265625,
+      "shots": 899,
+      "lfr": 0.024471635150166853
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.935127,
+      "per_shot": 0.509201466937355,
+      "peak_mb": 63.34765625,
+      "shots": 862,
+      "lfr": 0.021461716937354988
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 0.741425,
+      "per_shot": 0.3734683548966756,
+      "peak_mb": 63.29296875,
+      "shots": 1113,
+      "lfr": 0.023809523809523808
+     },
+     {
+      "cpu": "Intel(R) Xeon(R) 6975P-C",
+      "fixed": 0.618007,
+      "per_shot": 0.35256121708805577,
+      "peak_mb": 63.29296875,
+      "shots": 1147,
+      "lfr": 0.020924149956408022
+     },
+     {
+      "cpu": "AMD EPYC 7763 64-Core Processor",
+      "fixed": 0.936587,
+      "per_shot": 0.5305392841435185,
+      "peak_mb": 63.28125,
+      "shots": 864,
+      "lfr": 0.02199074074074074
+     }
+    ],
+    "fixed_seconds_median": 0.870564,
+    "seconds_per_shot_median": 0.4557629110122358,
+    "seconds_per_shot_range": [
+     0.35256121708805577,
+     0.5305392841435185
+    ],
+    "peak_mb_max": 63.34765625
+   },
+   "vibelsd_l32_m1": {
+    "runs": [
+     {
+      "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+      "fixed": 3.906843,
+      "per_shot": 0.14271436632443532,
+      "peak_mb": 132.86328125,
+      "shots": 2435,
+      "lfr": 0.02505133470225873
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 4.63708,
+      "per_shot": 0.1894093522788204,
+      "peak_mb": 141.03125,
+      "shots": 1865,
+      "lfr": 0.023324396782841823
+     },
+     {
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
+      "fixed": 3.597419,
+      "per_shot": 0.1408284792394257,
+      "peak_mb": 138.5703125,
+      "shots": 2577,
+      "lfr": 0.027939464493597205
+     },
+     {
+      "cpu": "Intel(R) Xeon(R) 6975P-C",
+      "fixed": 2.741813,
+      "per_shot": 0.11210630994152047,
+      "peak_mb": 131.53515625,
+      "shots": 3249,
+      "lfr": 0.02554632194521391
+     },
+     {
+      "cpu": "AMD EPYC 7763 64-Core Processor",
+      "fixed": 4.732836,
+      "per_shot": 0.19783064024732994,
+      "peak_mb": 138.390625,
+      "shots": 1779,
+      "lfr": 0.02417088251826869
+     }
+    ],
+    "fixed_seconds_median": 3.906843,
+    "seconds_per_shot_median": 0.14271436632443532,
+    "seconds_per_shot_range": [
+     0.11210630994152047,
+     0.19783064024732994
+    ],
+    "peak_mb_max": 141.03125
+   }
+  }
+ }
+}

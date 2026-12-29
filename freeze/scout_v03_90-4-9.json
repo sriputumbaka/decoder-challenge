@@ -1,0 +1,26 @@
+{
+ "_comment": "Timing [[90,4,9]] at p = 0.0045 in the worker container (issue #285), run by `freeze/scout.py --config freeze/scout_v03_90-4-9.json time`. Apart from scout_v03.json, so that it can run before the other candidates of v0.3. It decides whether relay_n1_g035_sf keeps to 1.05 times serial BP+LSD-0's time at this rate, and which setting fits the 10x category. The shots per basis are fixed: many for relay_n1_g035_sf, whose time is set by a few slow shots, and few for the two slow settings, which are far from their limit. relay_n10_g010_sf lies between the other two. The local runs have not measured its failure rate.",
+ "reference": "bplsd0",
+ "decoders": {
+  "bplsd0": "bplsd",
+  "relay_n1_g035_sf": "relay_n1_g035_sf",
+  "relay_n10_g010_sf": "relay_n10_g010_sf",
+  "relay_n30_g010_sf": "relay_n30_g010_sf"
+ },
+ "timing": {
+  "repeats": 5,
+  "target_seconds": 300,
+  "shots_per_basis": {
+   "qldpc-memory.90-4-9": {"bplsd0": 100, "relay_n1_g035_sf": 300, "relay_n10_g010_sf": 40, "relay_n30_g010_sf": 40}
+  },
+  "rates": {
+   "qldpc-memory.90-4-9": [0.0045]
+  },
+  "decoders": {
+   "qldpc-memory.90-4-9": ["relay_n1_g035_sf", "relay_n10_g010_sf", "relay_n30_g010_sf"]
+  }
+ },
+ "codes": {
+  "qldpc-memory.90-4-9": {"code": "90-4-9", "track": "qldpc-memory", "redundancy": {"X": 2, "Z": 2}}
+ }
+}

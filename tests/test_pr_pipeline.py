@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_pr_pipeline.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder-challenge's trusted files and owners; the verify_changed cases dropped (the evaluator runs elsewhere);
 #     upstream's merge-queue, verifier-timeout, compatibility-sweep and calibrate-caps cases not ported (none of those exist here)
 """Tests for the trusted-checkout pipeline: validator integrity, the check runner and the workflows."""
@@ -305,14 +305,16 @@ def test_every_planned_check_exists_and_is_trusted():
 
 
 def test_runner_fails_a_missing_check_and_reports_every_failure(tmp_path, monkeypatch, capsys):
-    args = type("A", (), {"root": "x", "base": "origin/main", "author": "a", "body_file": "b"})()
+    body = tmp_path / "b"
+    body.write_text("ok\n")
+    args = type("A", (), {"root": "x", "base": "origin/main", "author": "a", "body_file": str(body)})()
     plan = run_pr_checks.plan(args)
     # In this fake checkout the first check fails, the second passes and every later one is missing.
     (tmp_path / plan[0][1]).write_text("import sys; sys.exit(1)\n")
     (tmp_path / plan[1][1]).write_text("import sys; sys.exit(0)\n")
     monkeypatch.setattr(run_pr_checks, "HERE", tmp_path)
     monkeypatch.setattr(run_pr_checks, "maintainers", lambda path: ["someone"])
-    code = run_pr_checks.main(["--root", "r", "--author", "a", "--body-file", "b"])
+    code = run_pr_checks.main(["--root", "r", "--author", "a", "--body-file", str(body)])
     out = capsys.readouterr().out
     assert code == 1
     assert plan[0][0] in out and "FAILED (exit 1)" in out

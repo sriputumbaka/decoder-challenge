@@ -68,9 +68,11 @@ def prepare(c, tmp, *extra, sid="my-decoder"):
 def board(tmp_path, monkeypatch):
     b = tmp_path / "board"
     b.mkdir()
-    (b / "leaders.json").write_text((ROOT / "board" / "leaders.json").read_text())
+    # v0.1's suite and records: a test of what a later version adds sets that version itself.
+    data = ROOT / "tests" / "data"
+    (b / "leaders.json").write_text((data / "leaders-0.1.0.json").read_text())
     s = tmp_path / "suite.json"
-    s.write_text((ROOT / "suite" / "suite.json").read_text())
+    s.write_text((data / "suite-0.1.0.json").read_text())
     subs = tmp_path / "main-submissions"
     subs.mkdir()
     monkeypatch.setattr(official, "BOARD", b)

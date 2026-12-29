@@ -9,16 +9,22 @@ Every value is a draft for deciding what v0.2 ranks (issues #186 and #135): noth
 suite.json and params.json's own phases are untouched. freeze/scout.json fixes the codes, rates, shots and
 decoders, so the jobs are fixed by the commit that runs them. `--config FILE`, before the command, reads
 another file of the same form instead, for a candidate that needs its own rates and shots: scout_color.json
-is the color code of issue #181, scout_ranked.json tunes Relay-BP on the four new ranked codes (issue #215), and scout_v01.json times the
-proposed 1x records of the v0.1 qLDPC tasks (issue #240).
+is the color code of issue #181, scout_ranked.json tunes Relay-BP on the four new ranked codes (issue #215), scout_v01.json times the
+proposed 1x records of the v0.1 qLDPC tasks (issue #240), scout_v03.json times the candidate tasks of v0.3, and
+scout_v03_90-4-9.json times one more of them, apart from the rest.
 
 A code of the file is one of the pinned qldpc-challenge commit, unless it has a `source` for each basis, which
-suite/build.py then generates. `name` replaces the qldpc-memory in its task id.
+suite/build.py then generates. `name` replaces the qldpc-memory in its task id. `code` is its [[n,k,d]] where the
+file's key is something else, so that a file can have one code under two noise models. `bases` is "X" or "Z" for a
+task with one basis. `track`, `noise`, `dem_options` and `emlint` are suite/build.py's own keys, for both bases.
 
 - pilot: one decoder at every rate of every code, to pick the rates to scout.
 - scout: every decoder on the same shots, at the rates picked from the pilot.
 - confirm: the same, on fresh shots, for the decoders a scout stage picked: its own counts favour what it picks.
-- timing: decoders in the worker container, both bases at once, as freeze/timing.py times the suite's tasks.
+- timing: decoders in the worker container, both bases at once, as freeze/timing.py times the suite's tasks. Each
+  repeat has its own shots, so the repeats also average over the shots. A decoder runs for about target_seconds,
+  and at least 100 shots per basis after a probe of 50, or on the exact number of shots per basis that
+  `shots_per_basis` gives it for that code, without a probe.
 
 A file need not have every stage. A decoder is a name of baselines/baselines.py or of tune.grid in params.json, or
 Relay-BP settings under the name sweep.tune_name gives them. A stage's `decoders`, if it has any, names the ones
@@ -53,6 +59,10 @@ def rates(stage, code):
     return CONFIG["codes"][code]["rates"] if stage == "pilot" else CONFIG[stage]["rates"].get(code, [])
 
 
+def bases(code):
+    return CONFIG["codes"][code].get("bases", "XZ")
+
+
 def names(stage, code):
     """The decoders `code` gets at a stage that compares them, the reference first."""
     chosen = CONFIG[stage].get("decoders", {}).get(code, CONFIG["decoders"])
@@ -71,16 +81,18 @@ def plan(stage):
         return []
     per = s.get("chunks_per_job", s["chunks"])
     return [{"code": c, "p": p, "basis": b, "chunks": f"{i}:{min(per, s['chunks'] - i)}"}
-            for c in CONFIG["codes"] for p in rates(stage, c) for b in ("X", "Z") for i in range(0, s["chunks"], per)]
+            for c in CONFIG["codes"] for p in rates(stage, c) for b in bases(c) for i in range(0, s["chunks"], per)]
 
 
 def task(code, basis, p):
     """The suite entry the candidate would have, for suite/build.py."""
     c = CONFIG["codes"][code]
     track = c.get("track", "qldpc-memory")
+    code = c.get("code", code)
     return {"id": f"{c.get('name', track)}.{code}-{basis.lower()}-p{p}", "track": track,
             "code": code, "basis": basis, "p": p, "redundancy": c["redundancy"][basis],
-            **({"source": c["source"][basis]} if "source" in c else {})}
+            **({"source": c["source"][basis]} if "source" in c else {}),
+            **{k: c[k] for k in ("noise", "dem_options", "emlint") if k in c}}
 
 
 def resolve(name):
@@ -106,11 +118,17 @@ def run_timing(code, p, repeat, board, out):
     import timing
     if p not in rates("timing", code):
         raise SystemExit(f"{code} at p = {p} is not in the timing plan")
-    tasks = [task(code, b, p) for b in "XZ"]
+    tasks = [task(code, b, p) for b in bases(code)]
     build.build(board, tasks=tasks)
     s = CONFIG["timing"]
-    timing.measure(tasks[0]["id"].rsplit("-", 2)[0], tasks, dict(resolve(n) for n in names("timing", code)), out,
-                   target_s=s["target_seconds"], tag=f"r{repeat}")
+    name, timed = tasks[0]["id"].rsplit("-", 2)[0], names("timing", code)
+    if len(rates("timing", code)) > 1:  # the receipts and the summary are named by this, so two rates need two names
+        name += f"-p{p}"
+    fixed = s.get("shots_per_basis", {}).get(code, {})
+    if set(fixed) - set(timed):
+        raise SystemExit(f"timing, {code}: shots_per_basis names a decoder it does not time: {sorted(set(fixed) - set(timed))}")
+    timing.measure(name, tasks, dict(resolve(n) for n in timed), out, target_s=s["target_seconds"], tag=f"r{repeat}",
+                   chunk=repeat, fixed_shots={resolve(n)[0]: k for n, k in fixed.items()})
 
 
 def run_job(stage, code, basis, p, first, count, board, out):
@@ -185,7 +203,7 @@ def merge(out):
             out / stage / r["task_id"] / f"{what}-{n}-{c['chunk']:05d}.npy") for r in recs for c in r["chunks"]}
         ran = list(recs[0]["chunks"][0]["decoders"])
         row, fails = {"code": code, "p": p, "decoders": {}}, {}
-        planned = 2 * CONFIG[stage]["chunks"]
+        planned = len(bases(code)) * CONFIG[stage]["chunks"]
         row["chunks"], row["chunks_planned"] = len(seen), planned
         by_chunk = [a.mean() for a in load("seconds", CONFIG["reference"]).values()]
         ref = np.concatenate(list(load("seconds", CONFIG["reference"]).values())).mean()

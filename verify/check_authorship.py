@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_authorship.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: maintainers come from decoder-challenge's CODEOWNERS; upstream's notes/<id>.md binding kept, but a
 #     note arrives in its own pull request (the scope check refuses one in a submission pull request), so every
 #     touched note is bound to its entry's authors (maintainers may moderate any note), and a path under

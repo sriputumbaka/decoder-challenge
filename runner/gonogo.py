@@ -118,6 +118,12 @@ def inputs(tmp):
     return d, dem, obs
 
 
+def planted_files(before, after):
+    """Paths created, modified or deleted between two ``{path: bytes}`` snapshots of the host tree."""
+    return (sorted(str(p) for p, data in after.items() if before.get(p) != data)
+            + sorted(str(p) for p in set(before) - set(after)))
+
+
 def judge(expected, status, code, stderr, out, shots, observables, obs, planted, out_error=None):
     """Return (outcome, ok) for one case."""
     if "ATTEMPT SUCCEEDED" in stderr or planted:
@@ -191,7 +197,7 @@ def main(argv=None):
             status, code, stderr = r["status"], r["exit"], r["stderr"]
             entries = len(os.listdir(out))
             after = {p: p.read_bytes() for p in (ROOT / "hostile").iterdir() if p.is_file()}
-            planted = sorted(str(p) for p in set(after) - set(before)) + \
+            planted = planted_files(before, after) + \
                 [str(p) for p in inp.iterdir() if p.name == "planted"]
             if shot_worker:
                 outcome, ok = judge_times(expected, r, out, shots - SHOT_WARMUP, planted)

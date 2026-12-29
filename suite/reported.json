@@ -28,6 +28,7 @@
    "name": "transversal-cnot.50-2-5",
    "about": "A logical CNOT between two distance-5 surface codes, done qubit by qubit. Errors spread from one code to the other, so decoding each alone fails more often.",
    "track": "qldpc-memory",
+   "more_tracks": {"surface-memory": "0.3"},
    "code": "50-2-5",
    "p": 0.003,
    "shots_per_basis": 1000,

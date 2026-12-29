@@ -1,40 +1,14 @@
 {
- "about": "Ranked tasks waiting for the next suite version (issue #218). suite.json is frozen, so they are prepared here: `tasks`, `out_of_suite_color_tasks`, `shots_per_basis`, `cap_seconds` and `time_categories` have suite.json's own form, and move there when the version switches (issue #159 for the time categories). Every entry of suite.json's `baselines` on `qldpc-memory` then also gets the track `color-memory` (issue #278). The four v0.1 tasks stay ranked, so their 1x budgets, caps and first records wait here too (issue #240); their circuits and 10x budgets are those of suite.json. NEXT_MANIFEST.json pins the circuits and models of `tasks`, built and linted by `suite/build.py --next`. Nothing in the version in force reads this file.",
- "version": "0.2.0",
- "tasks": [
-  {"id": "qldpc-memory.102-8-6-x-p0.0035", "track": "qldpc-memory", "code": "102-8-6", "basis": "X", "p": 0.0035, "role": "scored", "redundancy": 0},
-  {"id": "qldpc-memory.102-8-6-z-p0.0035", "track": "qldpc-memory", "code": "102-8-6", "basis": "Z", "p": 0.0035, "role": "scored", "redundancy": 0},
-  {"id": "qldpc-memory.130-14-6-x-p0.003", "track": "qldpc-memory", "code": "130-14-6", "basis": "X", "p": 0.003, "role": "scored", "redundancy": 2},
-  {"id": "qldpc-memory.130-14-6-z-p0.003", "track": "qldpc-memory", "code": "130-14-6", "basis": "Z", "p": 0.003, "role": "scored", "redundancy": 2},
-  {"id": "qldpc-memory.90-4-9-x-p0.004", "track": "qldpc-memory", "code": "90-4-9", "basis": "X", "p": 0.004, "role": "scored", "redundancy": 2, "time_categories": ["1x"]},
-  {"id": "qldpc-memory.90-4-9-z-p0.004", "track": "qldpc-memory", "code": "90-4-9", "basis": "Z", "p": 0.004, "role": "scored", "redundancy": 2, "time_categories": ["1x"]},
-  {"id": "qldpc-memory.104-30-8-x-p0.003", "track": "qldpc-memory", "code": "104-30-8", "basis": "X", "p": 0.003, "role": "scored", "redundancy": 2, "time_categories": ["1x"]},
-  {"id": "qldpc-memory.104-30-8-z-p0.003", "track": "qldpc-memory", "code": "104-30-8", "basis": "Z", "p": 0.003, "role": "scored", "redundancy": 2, "time_categories": ["1x"]},
-  {"id": "color-memory.37-1-7-x-p0.003", "track": "color-memory", "code": "37-1-7", "basis": "X", "p": 0.003, "role": "scored", "redundancy": 0,
-   "source": {"generator": "color_code:superdense_memory_x", "distance": 7, "rounds": 7}},
-  {"id": "color-memory.37-1-7-z-p0.003", "track": "color-memory", "code": "37-1-7", "basis": "Z", "p": 0.003, "role": "scored", "redundancy": 0,
-   "source": {"generator": "color_code:superdense_memory_z", "distance": 7, "rounds": 7}},
-  {"id": "color-memory.19-1-5-x-p0.003", "track": "color-memory", "code": "19-1-5", "basis": "X", "p": 0.003, "role": "out_of_suite", "redundancy": 0,
-   "source": {"generator": "color_code:superdense_memory_x", "distance": 5, "rounds": 5}},
-  {"id": "color-memory.19-1-5-z-p0.003", "track": "color-memory", "code": "19-1-5", "basis": "Z", "p": 0.003, "role": "out_of_suite", "redundancy": 0,
-   "source": {"generator": "color_code:superdense_memory_z", "distance": 5, "rounds": 5}}
- ],
- "out_of_suite_color_tasks": ["color-memory.19-1-5-x-p0.003", "color-memory.19-1-5-z-p0.003"],
- "_budgets": "Shots per basis are what serial BP+LSD-0 decodes, both bases together, in 900 s for the 10x category and 6,000 s for 1x. For the four codes, its time is the median of five jobs in the worker container (https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51689243096). For the color code it is still an estimate from local pilots, and freeze/scout_color.json holds the runs that replace it (scouting/v02/COLOR.md).",
- "_budgets_v01": "The 1x budgets of the four v0.1 tasks are what serial BP+LSD-0 decodes in 6,000 s, both bases together, rounded down. _serial_seconds_v01 is its time per shot in the worker container: the median of decode_seconds / (2 x shots_per_basis) over the cap_calibration of every claimant and leader job in board/results/ on 26 December 2026, 100 jobs on each qLDPC task and 192 on the surface task. slowest is the slowest of those jobs, which still needs less than 9,000 s for the budget. Time it again if the worker image changes.",
- "_serial_seconds_v01": {"qldpc-memory.72-12-6": {"median": 0.7050, "slowest": 1.0301}, "qldpc-memory.56-6-7": {"median": 0.6757, "slowest": 0.9677}, "qldpc-memory.48-4-7": {"median": 0.4280, "slowest": 0.5866}, "surface-memory.49-1-7": {"median": 0.04968, "slowest": 0.0656}},
- "shots_per_basis": {"qldpc-memory.102-8-6": 560, "qldpc-memory.130-14-6": 680, "color-memory.37-1-7": 680},
- "cap_seconds": {"qldpc-memory.102-8-6": 9000, "qldpc-memory.130-14-6": 9000, "color-memory.37-1-7": 9000},
+ "about": "Ranked tasks waiting for the next suite version (issue #314). suite.json is frozen, so they are prepared here: `tasks`, `shots_per_basis`, `cap_seconds` and `time_categories` have suite.json's own form, and move there when the version switches. `baselines` names a proposed first record for each ranked name. Nothing here is in force.",
+ "version": "0.3.0",
+ "tasks": [],
+ "shots_per_basis": {},
+ "cap_seconds": {},
  "time_categories": {
   "1x": {
-   "shots_per_basis": {"qldpc-memory.102-8-6": 3750, "qldpc-memory.130-14-6": 4570, "qldpc-memory.90-4-9": 1900, "qldpc-memory.104-30-8": 740, "color-memory.37-1-7": 4500,
-                       "qldpc-memory.72-12-6": 4250, "qldpc-memory.56-6-7": 4430, "qldpc-memory.48-4-7": 7000, "surface-memory.49-1-7": 60300},
-   "cap_seconds": {"qldpc-memory.102-8-6": 9000, "qldpc-memory.130-14-6": 9000, "qldpc-memory.90-4-9": 9000, "qldpc-memory.104-30-8": 9000, "color-memory.37-1-7": 9000,
-                   "qldpc-memory.72-12-6": 9000, "qldpc-memory.56-6-7": 9000, "qldpc-memory.48-4-7": 9000, "surface-memory.49-1-7": 9000}
+   "shots_per_basis": {},
+   "cap_seconds": {}
   }
  },
- "_baselines": "The proposed first record of each ranked name, as a decoder of baselines/baselines.py: the best setting of the tuning run within the category's time (https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51689233132), and for the color code the best one scouted. They become the `<name>|initial` entries of board/leaders.json.",
- "_baselines_v01": "Proposals, not confirmed in official runs. 72-12-6 and 56-6-7: relay_nconv5 (relay_n5_g035_bb of the tuning grid) took 0.40 to 0.61 times serial BP+LSD-0's time in the worker container (https://github.com/unitaryfoundation/decoder-challenge/actions/runs/50655119400) and 0.73 to 0.74 in process (https://github.com/unitaryfoundation/decoder-challenge/actions/runs/50700391735). The only settings with fewer failures there on both tasks, stop_nconv 10 with the bb interval, took 1.2 to 1.4 times. 48-4-7: relay_nconv5 is too close to the limit of 1.05: 0.76, 0.90 and 1.02 in the container, and 1.12 in process on 8,000 shots. So the proposal is relay_n3_g035_bb, at 0.76 in process, with 108 failures against relay_nconv5's 93 on the same shots. It has not been timed in the container: freeze/scout_v01.json holds that run, which decides between the two. 49-1-7: ebp_pymatching took 0.09 to 0.11 in every official run, and no decoder measured there fails less often.",
- "baselines": {"qldpc-memory.102-8-6": "relay_n30_g010_sf", "qldpc-memory.130-14-6": "relaybp", "qldpc-memory.102-8-6.1x": "relay_n1_g035_sf", "qldpc-memory.130-14-6.1x": "relay_n1_g010_bb", "qldpc-memory.90-4-9.1x": "relay_n1_g035_sf", "qldpc-memory.104-30-8.1x": "relay_n1_g035_sf", "color-memory.37-1-7": "relaybp", "color-memory.37-1-7.1x": "relay_nconv1",
-               "qldpc-memory.72-12-6.1x": "relay_nconv5", "qldpc-memory.56-6-7.1x": "relay_nconv5", "qldpc-memory.48-4-7.1x": "relay_n3_g035_bb", "surface-memory.49-1-7.1x": "ebp_pymatching"}
+ "baselines": {}
 }

@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_submission_scope.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder submissions (submission.json, .py modules, optional weights) and decoder-challenge's trusted paths;
 #     upstream's notes/<id>.md cases replaced: a submission here carries no note, which arrives in its own pull request
 """The submission scope check: one new flat submissions/<id>/ per PR, and never trusted code with it."""

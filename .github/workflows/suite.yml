@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: suite-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -27,33 +31,44 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2   # a pull request's merge commit and its base, to see whether the pool changed
+          fetch-depth: 2   # a pull request's merge commit and its base, to see whether suite inputs changed
+      - name: see whether suite inputs changed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ]; then
+            git rev-parse --quiet --verify HEAD^2 > /dev/null
+            if git diff --quiet HEAD^1 HEAD -- suite evaluator/held_out.py evaluator/reported.py container/requirements.txt .github/workflows/suite.yml; then
+              run=false
+              echo "Nothing the suite or held-out/reported tasks are built from has changed: skipping build."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.scope.outputs.run == 'true'
         with:
           enable-cache: false
-      - run: |
+      - if: steps.scope.outputs.run == 'true'
+        run: |
           uv venv --python 3.12 .venv
           uv pip install --python .venv/bin/python --require-hashes \
             -r container/requirements.txt -r suite/requirements-build.txt
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: build and check
+        if: steps.scope.outputs.run == 'true'
         run: |
           git clone --quiet --filter=blob:none --no-checkout https://github.com/unitaryfoundation/qldpc-challenge "$RUNNER_TEMP/qldpc"
           python suite/build.py --board "$RUNNER_TEMP/qldpc" --write-built built-MANIFEST.json
       - name: build and check the held-out pool and the reported-only tasks
-        # Minutes of work, so a pull request does it only if it changes what the pool is built from or with.
-        env:
-          EVENT: ${{ github.event_name }}
+        if: steps.scope.outputs.run == 'true'
         run: |
-          if [ "$EVENT" = pull_request ] && git diff --quiet HEAD^1 HEAD -- suite evaluator/held_out.py evaluator/reported.py container/requirements.txt; then
-            echo "nothing the held-out pool or the reported-only tasks are built from has changed"
-          else
-            python suite/build.py --board "$RUNNER_TEMP/qldpc" --held-out all
-            python suite/build.py --board "$RUNNER_TEMP/qldpc" --reported all
-            python suite/build.py --board "$RUNNER_TEMP/qldpc" --next
-          fi
+          python suite/build.py --board "$RUNNER_TEMP/qldpc" --held-out all
+          python suite/build.py --board "$RUNNER_TEMP/qldpc" --reported all
+          python suite/build.py --board "$RUNNER_TEMP/qldpc" --next
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         with:
           name: built-manifest
           path: |

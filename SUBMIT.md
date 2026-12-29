@@ -1,6 +1,6 @@
 # How to submit a decoder
 
-**Submissions are open on the frozen suite, version 0.1.0.** Its shot budgets, caps and baselines no longer change, as the status note at the top of [RULES.md](RULES.md) says. A claim counts toward the attempt cap of three per task. If your entry was merged before the freeze, the maintainers rerun it under version 0.1.0 at no cost to your attempts, so it gets a new result without a new pull request.
+**Submissions are open on the frozen suite, version 0.2.0.** Its shot budgets, caps and baselines no longer change, as the status note at the top of [RULES.md](RULES.md) says. A claim counts toward the attempt cap of three per task and time category, and attempts made under version 0.1.0 do not count. An entry with a v0.1 result keeps it and needs no new run ("From v0.1 to v0.2" there).
 
 The rules are in [RULES.md](RULES.md). This page is the practical part.
 
@@ -33,9 +33,9 @@ class MyDecoder(sinter.Decoder):
 decoder = MyDecoder()
 ```
 
-It runs on one CPU, with no network and a read-only file system, inside the pinned image built from [`container/`](container/). NumPy and SciPy use one BLAS thread there. Only the packages listed there are available. If your method needs a public compiled package that is not among them, ask for it with the [package request form](https://github.com/unitaryfoundation/decoder-challenge/issues/new?template=5-package-request.yml): approved packages can join the image from v0.2, and [RULES.md](RULES.md) ("Compiled packages") says what one needs. From v0.2 the image also holds `onnxruntime` 1.28.0, for small neural networks: ship the weights only and build the network in Python, because serialized models such as `.onnx` files are not allowed. Set `intra_op_num_threads` and `inter_op_num_threads` to 1 in its `SessionOptions`, or it starts a thread for every core it sees and they compete for your one CPU. [`examples/onnxruntime/`](examples/onnxruntime/) is a small working example: `train.py` writes its weights, and `decoder.py` builds the network in memory and decodes. The `onnx` package is not in the image, so copy `onnx_graph.py` into your entry if you need it. Do not ship compiled code in your entry. The decoder may be split into several modules in its directory, each at most 1 MB and at most 2 MB in total. Weights may be shipped as `.npz` (write them with `numpy.savez` or `numpy.savez_compressed`) or `.safetensors` (with `safetensors.numpy.save_file`), at most 10 MB in total, and loaded from the decoder's own directory. Pickles and binaries are not allowed: every array must have a bool, integer, float or complex dtype, and an `.npz` may decompress to at most 200 MB.
+It runs on one CPU, with no network and a read-only file system, inside the pinned image built from [`container/`](container/). NumPy and SciPy use one BLAS thread there. Only the packages listed there are available. If your method needs a public compiled package that is not among them, ask for it with the [package request form](https://github.com/unitaryfoundation/decoder-challenge/issues/new?template=5-package-request.yml): approved packages can join the image from v0.2, and [RULES.md](RULES.md) ("Compiled packages") says what one needs. From v0.2 the image also holds `onnxruntime` 1.28.0, for small neural networks: ship the weights only and build the network in Python, because serialized models such as `.onnx` files are not allowed. Set `intra_op_num_threads` and `inter_op_num_threads` to 1 in its `SessionOptions`, or it starts a thread for every core it sees and they compete for your one CPU. [`examples/onnxruntime/`](examples/onnxruntime/) is a small working example: `train.py` writes its weights, and `decoder.py` builds the network in memory and decodes. The `onnx` package is not in the image, so copy `onnx_graph.py` into your entry if you need it: it can build attention and convolution layers too. If your weights are ordinary floats, run every sum in onnxruntime and not in NumPy, whose sums can change with the other shots in the call and so fail the determinism check. Do not ship compiled code in your entry. The decoder may be split into several modules in its directory, each at most 1 MB and at most 2 MB in total. Weights may be shipped as `.npz` (write them with `numpy.savez` or `numpy.savez_compressed`) or `.safetensors` (with `safetensors.numpy.save_file`), at most 10 MB in total, and loaded from the decoder's own directory. Pickles and binaries are not allowed: every array must have a bool, integer, float or complex dtype, and an `.npz` may decompress to at most 200 MB.
 
-A decoder must give the same predictions for the same shots, whatever their order, so seed any randomness from the shots themselves. From v0.2, an official run decodes a random tenth of the shots again on their own, and each must get the same prediction ([RULES.md](RULES.md), "Decoding shots again"). So a prediction must not depend on the other shots of the call or on how many there are. Watch for floating-point sums over a batch, which can round differently at another batch size.
+A decoder must give the same predictions for the same shots, whatever their order, so seed any randomness from the shots themselves. An official run decodes a random tenth of the shots again on their own, and each must get the same prediction ([RULES.md](RULES.md), "Decoding shots again"). So a prediction must not depend on the other shots of the call or on how many there are. Watch for floating-point sums over a batch, which can round differently at another batch size.
 
 ## 2. Test it locally
 
@@ -91,9 +91,9 @@ uv run python evaluator/evaluate.py task --submission submissions/my-decoder \
   --shots 2000 --cap-seconds 3600 --draft-seed 1 --out "$out/check"
 ```
 
-From v0.2, an official run also times your decoder one shot at a time ([RULES.md](RULES.md), "Single-shot times"). Add `--shot-times` to the last command to see those figures, in `result.json`. It can take 22 minutes more. Add `--redecode` to decode a tenth of the shots again and compare, as an official run does from v0.2: `redecode` in `result.json` says whether every prediction was the same.
+An official run also times your decoder one shot at a time ([RULES.md](RULES.md), "Single-shot times"). Add `--shot-times` to the last command to see those figures, in `result.json`. It can take 22 minutes more. Add `--redecode` to decode a tenth of the shots again and compare, as an official run does from v0.2: `redecode` in `result.json` says whether every prediction was the same.
 
-From v0.2, an official run also scores a `general` entry on a few codes drawn from the public pool in [`suite/held_out.json`](suite/held_out.json) ([RULES.md](RULES.md), "Held-out codes"). To try your decoder on one of them:
+An official run also scores a `general` entry on a few codes drawn from the public pool in [`suite/held_out.json`](suite/held_out.json) ([RULES.md](RULES.md), "Held-out codes"). To try your decoder on one of them:
 
 ```sh
 uv run python suite/build.py --board ../qldpc-challenge --held-out qldpc-memory.48-8-6-b
@@ -109,12 +109,12 @@ Add one directory, `submissions/<id>/`, and change nothing else. `<id>` is lower
 {
  "schema_version": "0.1",
  "challenge_id": "qec.decoder",
- "challenge_version": "0.1.0",
+ "challenge_version": "0.2.0",
  "track_id": "qldpc-memory",
  "task_ids": [
-  "qldpc-memory.72-12-6@0.1.0",
-  "qldpc-memory.56-6-7@0.1.0",
-  "qldpc-memory.48-4-7@0.1.0"
+  "qldpc-memory.72-12-6@0.2.0",
+  "qldpc-memory.56-6-7@0.2.0",
+  "qldpc-memory.48-4-7@0.2.0"
  ],
  "claims": [
   "qldpc-memory.72-12-6"
@@ -140,11 +140,11 @@ Add one directory, `submissions/<id>/`, and change nothing else. `<id>` is lower
 The file must be exactly `json.dumps(doc, indent=1, ensure_ascii=False)` plus one newline. The PR checks reject any other formatting.
 
 - **`training_regime`:** `general` if the decoder works from the detector error model alone, or `instance_specific` if it was tuned or trained on these tasks. The two are ranked separately.
-- **`track_id`:** `qldpc-memory`, `surface-memory` or, from v0.2, `color-memory` when every task is on that track, or `all` for an entry on several tracks.
+- **`track_id`:** `qldpc-memory`, `surface-memory` or `color-memory` when every task is on that track, or `all` for an entry on several tracks.
 - **`challenge_version`:** the suite version in force, `version` in [`suite/suite.json`](suite/suite.json). When a new version comes into force, change it and the ending of each task id in any entry that has no official result yet. An entry that has one keeps its version.
 - **`task_ids`:** the tasks the entry is evaluated on, each with `@` and the challenge version.
-- **Time categories, from v0.2:** a task name ending in `.1x`, such as `qldpc-memory.72-12-6.1x`, is that task for decoders within 1× serial BP+LSD-0's time, with its own record and its own three attempts. A fast decoder may name, and claim, a task both with and without `.1x`. You can also enter the same decoder later for the other one, as a new entry with its own id. Aim for 0.9× or less, because the limit is 1.05× over all shards ([RULES.md](RULES.md), "Time categories"). Suite v0.1 has no such tasks, and the checks refuse the name.
-- **`claims`:** task names without a version: the tasks on which you claim a significant record, if any. A claim is fixed when the official run starts and counts as one of your three attempts per task. From v0.2, your first three claims per task that stop early use none, and each later one uses one ([`RULES.md`](RULES.md), "Early stop"). Leave it out to be listed as a valid entry without a claim.
+- **Time categories:** a task name ending in `.1x`, such as `qldpc-memory.72-12-6.1x`, is that task for decoders within 1× serial BP+LSD-0's time, with its own record and its own three attempts. A fast decoder may name, and claim, a task both with and without `.1x`. You can also enter the same decoder later for the other one, as a new entry with its own id. Aim for 0.9× or less, because the limit is 1.05× over all shards ([RULES.md](RULES.md), "Time categories").
+- **`claims`:** task names without a version: the tasks on which you claim a significant record, if any. A claim is fixed when the official run starts and counts as one of your three attempts per task. Your first three claims per task that stop early use none, and each later one uses one ([`RULES.md`](RULES.md), "Early stop"). Leave it out to be listed as a valid entry without a claim.
 - **`authors`:** must include the GitHub account that opens the pull request. If an AI model helped, name it in `provenance.agent_model` and the tool in `provenance.agent_harness`, not as an author.
 
 The pull request checks run without secrets: the trust-boundary checks and a preflight that runs your decoder for a few shots on every task in `task_ids`, on public development data. When they pass, a maintainer starts the official run on your pull request's commit. Its result arrives as a separate pull request that adds your entry to the board. That result records the commit and a digest of your `submissions/<id>/` directory, so do not push to your pull request after the official run starts: a check on `main` refuses a merged directory that differs from the one evaluated, and a changed entry needs a new official run. If your entry becomes a reigning record, a maintainer merges your pull request first and the results pull request after it.

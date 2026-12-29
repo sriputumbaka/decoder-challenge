@@ -494,6 +494,7 @@ def test_screen_then_confirm_on_held_out_chunks(pinned, tmp_path, monkeypatch):
     assert all(v["shots"] == 160 and v["missing_chunks"] == {} for v in entry["variants"].values())
     assert all(v["verdict"].endswith("(untimed)") or v["verdict"] == "over cap" for v in entry["variants"].values())
     screen(pinned, out, variants=("relay_surface_nconv1",), chunks="2:1", stage="confirm")
+    monkeypatch.setattr(sweep.common, "suite", lambda s=dict(sweep.common.suite(), version="0.1.0"): s)
     sweep.main(["derive", "--stage", "confirm", "--out", str(out), "--source", str(pinned),
                 "--screen", str(out / "screen-summary.json")])
     c = json.loads((out / "confirm-summary.json").read_text())["tasks"][TASK]

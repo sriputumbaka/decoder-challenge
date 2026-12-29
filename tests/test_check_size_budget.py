@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_size_budget.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder submission caps (envelope, modules, weights in total); the built suite models are skipped
 """Tests for verify/check_size_budget.py."""
 

@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_pr_duplicates.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: the identity is a decoder's entry-point attribute, the SHA-256 of its entry module (contents, not name) and of its other modules and weights (names and contents), and a match counts only on a shared task and task version;
 #     only regular files are read, and another PR's unreadable entry is a warning; the open-PR comparison is skipped, with a warning, when CI gives it no token; a local run skips its own open PR; --candidate for the official run's prepare job
 """Refuse a submission whose decoder is already on the board or in another open PR, on the same tasks.

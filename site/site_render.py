@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: site/site_render.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder site constants, the submit link, and attempt-ledger FAQ and glossary links in the navigation;
 #     md_to_html tokenises inline Markdown before escaping each piece, links only to absolute http(s) URLs
 #     through safe_url, keeps image syntax literal, caps headings at h5, and drops a leading byte-order mark and
@@ -18,7 +18,7 @@ import pathlib
 import re
 import urllib.parse
 
-from site_assets import GH_ICON, HERO_FLOW, MARK, MARK_SPRITE, UF_LOGO
+from site_assets import GH_ICON, HERO_FLOW, MARK, UF_LOGO
 
 REPO_ROOT = "https://github.com/unitaryfoundation/decoder-challenge"
 REPO = REPO_ROOT + "/blob/main"
@@ -171,7 +171,7 @@ def head(title, rel="", page_properties=None, path=None, description=None):
             f'<link rel=icon type="image/svg+xml" href="{rel}favicon.svg">',
             f'<link rel=stylesheet href="{rel}style.css">',
             plausible_snippet(page_properties),
-            f'</head><body><a class=skip href="#main">Skip to content</a>{MARK_SPRITE}',
+            '</head><body><a class=skip href="#main">Skip to content</a>',
         ]
     )
 
@@ -322,7 +322,7 @@ def draft_banner(status):
     """The banner every page carries while the suite is not frozen."""
     if status == "frozen":
         return ""
-    return ("<div class=draftbar><div class=wrap><b>Draft.</b> The v0.1 suite is not frozen: shot budgets, caps, "
+    return ("<div class=draftbar><div class=wrap><b>Draft.</b> The suite is not frozen: shot budgets, caps, "
             "the baselines' iteration count and the significance bar can still change, and no result here is "
             "final.</div></div>")
 

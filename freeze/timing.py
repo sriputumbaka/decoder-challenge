@@ -16,9 +16,9 @@ the container the way an official run does, on both bases of the task:
 Wall-clock comes from the container's own start and finish times, and peak
 memory from its cgroup; the worker's self-reported compile and decode times
 are recorded beside them. The time per shot is (wall(N) - wall(0)) / (2N),
-since each run decodes N shots in each basis. The per-task cap is set at
-freeze as 10x serial BP+LSD's wall-clock for that task's frozen shot budget,
-from these two numbers.
+since each run decodes N shots in each basis, or / N for a task with one
+basis. The per-task cap is set at freeze as 10x serial BP+LSD's wall-clock for
+that task's frozen shot budget, from these two numbers.
 """
 
 import argparse
@@ -63,7 +63,8 @@ def submission_for(decoder, settings, workdir):
     return d
 
 
-def run_once(tasks, decoder, shots, image, workdir, label, timeout_s, submission=ROOT / "baselines"):
+def run_once(tasks, decoder, shots, image, workdir, label, timeout_s, submission=ROOT / "baselines",
+             chunk=0):
     inp = pathlib.Path(workdir) / f"{label}-in"
     out = pathlib.Path(workdir) / f"{label}-out"
     inp.mkdir()
@@ -76,7 +77,7 @@ def run_once(tasks, decoder, shots, image, workdir, label, timeout_s, submission
     for t in tasks:
         b = t["basis"].lower()
         (inp / f"{b}.dem").write_bytes((common.TASKS / f"{t['id']}.dem").read_bytes())
-        seed, dets, obs, no = sample(t, shots)
+        seed, dets, obs, no = sample(t, shots, chunk)
         np.save(inp / f"{b}_dets.npy", dets, allow_pickle=False)
         expected[b], truth[b], seeds[b] = (shots, no), np.unpackbits(obs, axis=1, bitorder="little")[:, :no], seed
     w = common.suite()["worker"]
@@ -100,27 +101,28 @@ def run_once(tasks, decoder, shots, image, workdir, label, timeout_s, submission
     return rec
 
 
-def time_decoder(tasks, decoder, settings, image, target_s, max_shots, timeout_s):
+def time_decoder(tasks, decoder, settings, image, target_s, max_shots, timeout_s, chunk=0, shots=None):
     # Removed with sandbox.remove_tree, as the evaluator does: a worker can leave entries in /out that
     # the evaluator's user cannot delete, which would make tempfile.TemporaryDirectory raise at exit.
     with sandbox.work_dir(image, dir=os.environ.get("RUNNER_TEMP")) as wd:
         sub = submission_for(decoder, settings, wd)
-        zero = run_once(tasks, decoder, 0, image, wd, "zero", timeout_s, sub)
-        probe = run_once(tasks, decoder, 50, image, wd, "probe", timeout_s, sub)
-        res = {"decoder": decoder, "zero": zero, "probe": probe}
+        zero = run_once(tasks, decoder, 0, image, wd, "zero", timeout_s, sub, chunk)
+        # A fixed number of shots per basis needs no probe, which for a slow decoder costs as much as the run itself.
+        probe = zero if shots else run_once(tasks, decoder, 50, image, wd, "probe", timeout_s, sub, chunk)
+        res = {"decoder": decoder, "zero": zero, "probe": None if shots else probe}
         if settings is not None:
             res["settings"] = settings
         if zero.get("failures") is None or probe.get("failures") is None:
             res["error"] = "the zero-shot or probe run failed"
             return res
-        per = max((probe["wall_seconds"] - zero["wall_seconds"]) / 100, 1e-6)
-        n = int(min(max_shots, max(100, target_s / (2 * per))))
-        main = run_once(tasks, decoder, n, image, wd, "main", timeout_s, sub)
+        per = max((probe["wall_seconds"] - zero["wall_seconds"]) / (50 * len(tasks)), 1e-6)
+        n = shots or int(min(max_shots, max(100, target_s / (len(tasks) * per))))
+        main = run_once(tasks, decoder, n, image, wd, "main", timeout_s, sub, chunk)
         res["main"] = main
         if main.get("failures") is not None:
             res["fixed_seconds"] = zero["wall_seconds"]
-            res["seconds_per_shot"] = (main["wall_seconds"] - zero["wall_seconds"]) / (2 * n)
-            res["lfr_pooled"] = sum(main["failures"].values()) / (2 * n)
+            res["seconds_per_shot"] = (main["wall_seconds"] - zero["wall_seconds"]) / (len(tasks) * n)
+            res["lfr_pooled"] = sum(main["failures"].values()) / (len(tasks) * n)
         return res
 
 
@@ -142,9 +144,11 @@ def main(argv=None):
             max_shots=args.max_shots, timeout_s=args.timeout_seconds, tag=args.tag)
 
 
-def measure(name, tasks, settings, out, *, image=sandbox.IMAGE, target_s=240.0, max_shots=20_000, timeout_s=3 * 3600, tag=""):
-    """Time each decoder of `settings` ({name: None, or its Relay-BP settings}) on the task pair `tasks`, whose
-    models are built, and write the receipt. freeze/scout.py calls this for tasks that are not in the suite."""
+def measure(name, tasks, settings, out, *, image=sandbox.IMAGE, target_s=240.0, max_shots=20_000, timeout_s=3 * 3600, tag="",
+            chunk=0, fixed_shots=None):
+    """Time each decoder of `settings` ({name: None, or its Relay-BP settings}) on `tasks`, the X and Z tasks of one
+    name or one of them, whose models are built, and write the receipt. freeze/scout.py calls this for tasks that are
+    not in the suite. `chunk` picks the seeds, and fixed_shots is {name: shots per basis} for decoders run without a probe."""
     image_id = sandbox._docker("image", "inspect", "-f", "{{.Id}}", image).stdout.strip()
     rec = {"phase": "timing", "task": name, "tag": tag, "environment": common.environment(),
            "image": image, "image_id": image_id,
@@ -154,7 +158,8 @@ def measure(name, tasks, settings, out, *, image=sandbox.IMAGE, target_s=240.0, 
     out.mkdir(parents=True, exist_ok=True)
     receipt = out / f"timing-{name}{'-' + tag if tag else ''}.json"
     for d in settings:
-        r = time_decoder(tasks, d, settings[d], image, target_s, max_shots, timeout_s)
+        r = time_decoder(tasks, d, settings[d], image, target_s, max_shots, timeout_s, chunk,
+                         (fixed_shots or {}).get(d))
         rec["decoders"].append(r)
         print(json.dumps({k: r.get(k) for k in ("decoder", "fixed_seconds", "seconds_per_shot", "lfr_pooled", "error")}),
               flush=True)

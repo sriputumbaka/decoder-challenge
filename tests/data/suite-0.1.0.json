@@ -1,0 +1,192 @@
+{
+ "challenge_id": "qec.decoder",
+ "version": "0.1.0",
+ "label": "official",
+ "source": {
+  "repository": "https://github.com/unitaryfoundation/qldpc-challenge",
+  "commit": "37ec41ae428ec91c8540c14d4b4b8aaad6dbb69b"
+ },
+ "rounds": "d: every circuit is the board's memory circuit, whose round count equals the code distance",
+ "bases": [
+  "X",
+  "Z"
+ ],
+ "known_answer_tasks": [
+  "surface-memory.25-1-5-x-p0.001",
+  "surface-memory.25-1-5-z-p0.001"
+ ],
+ "known_answer_bar": 0.98,
+ "known_answer_sample": 50,
+ "out_of_suite_tasks": [
+  "qldpc-memory.30-4-6-x-p0.003",
+  "qldpc-memory.30-4-6-z-p0.003"
+ ],
+ "smoke_task": "qldpc-memory.72-12-6-z-p0.004",
+ "smoke_shots": 20,
+ "surface_smoke_task": "surface-memory.49-1-7-z-p0.002",
+ "baselines": {
+  "bplsd0": {
+   "module": "baselines:bplsd",
+   "tracks": [
+    "qldpc-memory",
+    "surface-memory"
+   ],
+   "settings": "serial min-sum BP, scaling 0.625, LSD order 0"
+  },
+  "bposd0": {
+   "module": "baselines:bposd",
+   "tracks": [
+    "qldpc-memory",
+    "surface-memory"
+   ],
+   "settings": "serial min-sum BP, scaling 0.625, OSD order 0"
+  },
+  "pymatching": {
+   "module": "baselines:pymatching",
+   "tracks": [
+    "surface-memory"
+   ],
+   "settings": "PyMatching 2, decomposed model"
+  },
+  "beliefmatching": {
+   "module": "baselines:beliefmatching",
+   "tracks": [
+    "surface-memory"
+   ],
+   "settings": "BeliefMatching, 20 BP iterations"
+  },
+  "ebpmatching": {
+   "module": "baselines:ebp_pymatching",
+   "tracks": [
+    "surface-memory"
+   ],
+   "settings": "PyMatching with extrinsic BP weights, 20 BP iterations, damping 0.5"
+  },
+  "relaybp": {
+   "module": "baselines:relaybp",
+   "tracks": [
+    "qldpc-memory"
+   ],
+   "settings": "Relay-BP, stop_nconv 30, gamma0 0.1, up to 300 relay legs of 60 iterations"
+  }
+ },
+ "max_iter": 30,
+ "shards": 16,
+ "shots_per_basis": {
+  "qldpc-memory.72-12-6": 530,
+  "qldpc-memory.56-6-7": 670,
+  "qldpc-memory.48-4-7": 1070,
+  "surface-memory.49-1-7": 9400
+ },
+ "cap_seconds": {
+  "qldpc-memory.72-12-6": 9000,
+  "qldpc-memory.56-6-7": 9000,
+  "qldpc-memory.48-4-7": 9000,
+  "surface-memory.49-1-7": 9000
+ },
+ "worker": {
+  "cpus": 1,
+  "memory_mb": 4096,
+  "pids": 64
+ },
+ "worker_image": null,
+ "frozen": true,
+ "tasks": [
+  {
+   "id": "surface-memory.25-1-5-x-p0.001",
+   "track": "surface-memory",
+   "code": "25-1-5",
+   "basis": "X",
+   "p": 0.001,
+   "role": "known_answer"
+  },
+  {
+   "id": "surface-memory.25-1-5-z-p0.001",
+   "track": "surface-memory",
+   "code": "25-1-5",
+   "basis": "Z",
+   "p": 0.001,
+   "role": "known_answer"
+  },
+  {
+   "id": "qldpc-memory.30-4-6-x-p0.003",
+   "track": "qldpc-memory",
+   "code": "30-4-6",
+   "basis": "X",
+   "p": 0.003,
+   "role": "out_of_suite"
+  },
+  {
+   "id": "qldpc-memory.30-4-6-z-p0.003",
+   "track": "qldpc-memory",
+   "code": "30-4-6",
+   "basis": "Z",
+   "p": 0.003,
+   "role": "out_of_suite"
+  },
+  {
+   "id": "qldpc-memory.72-12-6-x-p0.004",
+   "track": "qldpc-memory",
+   "code": "72-12-6",
+   "basis": "X",
+   "p": 0.004,
+   "role": "scored"
+  },
+  {
+   "id": "qldpc-memory.72-12-6-z-p0.004",
+   "track": "qldpc-memory",
+   "code": "72-12-6",
+   "basis": "Z",
+   "p": 0.004,
+   "role": "scored"
+  },
+  {
+   "id": "qldpc-memory.56-6-7-x-p0.004",
+   "track": "qldpc-memory",
+   "code": "56-6-7",
+   "basis": "X",
+   "p": 0.004,
+   "role": "scored"
+  },
+  {
+   "id": "qldpc-memory.56-6-7-z-p0.004",
+   "track": "qldpc-memory",
+   "code": "56-6-7",
+   "basis": "Z",
+   "p": 0.004,
+   "role": "scored"
+  },
+  {
+   "id": "qldpc-memory.48-4-7-x-p0.0035",
+   "track": "qldpc-memory",
+   "code": "48-4-7",
+   "basis": "X",
+   "p": 0.0035,
+   "role": "scored"
+  },
+  {
+   "id": "qldpc-memory.48-4-7-z-p0.0035",
+   "track": "qldpc-memory",
+   "code": "48-4-7",
+   "basis": "Z",
+   "p": 0.0035,
+   "role": "scored"
+  },
+  {
+   "id": "surface-memory.49-1-7-x-p0.002",
+   "track": "surface-memory",
+   "code": "49-1-7",
+   "basis": "X",
+   "p": 0.002,
+   "role": "reference"
+  },
+  {
+   "id": "surface-memory.49-1-7-z-p0.002",
+   "track": "surface-memory",
+   "code": "49-1-7",
+   "basis": "Z",
+   "p": 0.002,
+   "role": "reference"
+  }
+ ]
+}

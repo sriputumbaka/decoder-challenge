@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_submission_tree.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: a decoder submission's file rules from check_submission_scope.py; the duplicate-circuit rule dropped
 """Sweep submissions/ for stray files: every entry is a flat directory of allowed submission files.
 

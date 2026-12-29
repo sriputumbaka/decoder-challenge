@@ -1,13 +1,14 @@
 # Tracks and tasks
 
-Two tracks group the v0.1 tasks, and a correctness gate checks every entry before any task is scored. A track is a grouping, never a ranking: each task has its own reigning record in each training regime, and no figure is summed over a track.
+Three tracks group the ranked tasks, and a correctness gate checks every entry before any task is scored. A track is a grouping, never a ranking: each task has its own reigning record in each training regime, and no figure is summed over a track.
 
-[`suite/suite.json`](suite/suite.json) defines the tasks and [`suite/tasks/MANIFEST.json`](suite/tasks/MANIFEST.json) pins every circuit and model by SHA-256; both are binding. [`RULES.md`](RULES.md) says how a task is run and ranked. **Status: frozen.** The suite (`0.1.0`) is in force, and the tasks, budgets, caps and baselines below no longer change.
+[`suite/suite.json`](suite/suite.json) defines the tasks and [`suite/tasks/MANIFEST.json`](suite/tasks/MANIFEST.json) pins every circuit and model by SHA-256; both are binding. [`RULES.md`](RULES.md) says how a task is run and ranked. **Status: frozen.** The suite (`0.2.0`) is in force, and the tasks, budgets, caps and baselines below no longer change.
 
 ## The tracks
 
-- **`qldpc-memory`:** curated qLDPC codes under circuit-level noise, the flagship ranked track. Three tasks.
-- **`surface-memory`:** the `[[49,1,7]]` rotated surface code, a ranked reference. Its initial reigning record is EBP+PyMatching, which failed 23.0% less often than BeliefMatching on 1,320,000 held-out shots ([Baselines](#baselines)). It is one of the 4 ranked tasks of the significance test, and its role in `suite/suite.json` is `reference`.
+- **`qldpc-memory`:** curated qLDPC codes under circuit-level noise, the flagship ranked track. Seven tasks, two of them in the 1x time category only.
+- **`surface-memory`:** the `[[49,1,7]]` rotated surface code, a ranked reference. Its initial reigning record is EBP+PyMatching, which failed 23.0% less often than BeliefMatching on 1,320,000 held-out shots ([Baselines](#baselines)). It is ranked in both time categories, and its role in `suite/suite.json` is `reference`.
+- **`color-memory`:** the `[[37,1,7]]` triangular 2D color code, ranked in both time categories.
 
 A submission names one track in `track_id`, or `all`, and lists its tasks in `task_ids`.
 
@@ -21,18 +22,23 @@ Every task is a memory experiment run in the X and the Z memory basis, with the 
 | `qldpc-memory.56-6-7` | `[[56,6,7]]` two-block group-algebra (coset) | unflagged syndrome circuit | 0.004 | 7 | 392 | 6 | 14,784 / 14,784 |
 | `qldpc-memory.48-4-7` | `[[48,4,7]]` generalized bicycle | one-flag syndrome circuit | 0.0035 | 7 | 672 | 4 | 12,000 / 12,000 |
 | `surface-memory.49-1-7` | `[[49,1,7]]` rotated surface code | decomposed model | 0.002 | 7 | 336 | 1 | 6,091 / 6,090 |
+| `qldpc-memory.102-8-6` | `[[102,8,6]]` planar code with open boundaries | qldpc-challenge's syndrome circuit | 0.0035 | 6 | 996 | 8 | 20,551 / 20,536 |
+| `qldpc-memory.130-14-6` | `[[130,14,6]]` lifted-product code | qldpc-challenge's syndrome circuit | 0.003 | 6 | 720 | 14 | 20,270 / 20,190 |
+| `qldpc-memory.90-4-9` | `[[90,4,9]]` code with weight-5 checks | qldpc-challenge's syndrome circuit | 0.0045 | 9 | 1,620 | 4 | 30,420 / 30,150 |
+| `qldpc-memory.104-30-8` | `[[104,30,8]]` pair-partition code with weight-8 checks | qldpc-challenge's syndrome circuit | 0.003 | 8 | 2,496 | 30 | 49,738 / 49,738 |
+| `color-memory.37-1-7` | `[[37,1,7]]` triangular 2D color code | superdense syndrome circuit | 0.003 | 7 | 252 | 1 | 9,941 / 9,143 |
 
 The detector and observable counts are the same in both bases. A task's model for one basis has the id `<task>-<basis>-p<p>`, for example `qldpc-memory.72-12-6-z-p0.004`.
 
 ### Circuits and noise
 
-Every circuit is `circuits/<code>/memory_<basis>.stim` from [`unitaryfoundation/qldpc-challenge`](https://github.com/unitaryfoundation/qldpc-challenge) at the commit pinned in `suite/suite.json`. The round count equals the code distance.
+Every circuit is `circuits/<code>/memory_<basis>.stim` from [`unitaryfoundation/qldpc-challenge`](https://github.com/unitaryfoundation/qldpc-challenge) at the commit pinned in `suite/suite.json`, except the color code's, which [`suite/color_code.py`](suite/color_code.py) generates. The round count equals the code distance.
 
 The noise is that board's uniform circuit-level recipe: `X_ERROR`, `Z_ERROR`, `DEPOLARIZE1`, `DEPOLARIZE2` and measurement flips, all at one rate. The board commits its circuits at p = 0.001, and [`suite/build.py`](suite/build.py) substitutes the task's p for that rate on every channel. It refuses a circuit with any other noise channel or rate.
 
-The surface-code models have their errors decomposed into edges, so matching decoders can read them. The qLDPC models are not decomposed. Each built circuit and model must pass `emlint` with no errors or warnings, and the manifest records the settings and every check's outcome.
+The surface-code models have their errors decomposed into edges, so matching decoders can read them. The qLDPC and color code models are not decomposed. Each built circuit and model must pass `emlint` with no errors or warnings, and the manifest records the settings and every check's outcome.
 
-`emlint` runs under one profile per track, set in [`suite/build.py`](suite/build.py). Surface-code files use `graphlike`, which also checks that every edge touches at most two detectors, as matching decoders need, and the circuit is checked through the same decomposed model that ships. qLDPC files use `strict-dem`: `emlint` has no profile for hypergraph decoders, and `graphlike` warns on any error that touches more than two detectors, which most qLDPC errors do. The default checks a profile leaves out run beside it, except the one on how long an error spans in time, which needs detector coordinates these circuits do not carry. `emlint` is also told the number of observables and of redundant detectors the code implies, so a missing observable or a repeated detector fails the build. The first is a minimum: `emlint` accepts more observables than it is told, unless one is a combination of the others. `emlint` does not promise its circuit checks stable between releases, so the manifest keeps their outcomes apart, under `emlint_provisional`, and compares them only under the pinned `emlint` version; a warning or error from one still fails the build.
+`emlint` runs under one profile per track, set in [`suite/build.py`](suite/build.py). Surface-code files use `graphlike`, which also checks that every edge touches at most two detectors, as matching decoders need, and the circuit is checked through the same decomposed model that ships. qLDPC and color code files use `strict-dem`: `emlint` has no profile for hypergraph decoders, and `graphlike` warns on any error that touches more than two detectors, which most qLDPC errors do. The default checks a profile leaves out run beside it, except the one on how long an error spans in time, which needs detector coordinates these circuits do not carry. `emlint` is also told the number of observables and of redundant detectors the code implies, so a missing observable or a repeated detector fails the build. The first is a minimum: `emlint` accepts more observables than it is told, unless one is a combination of the others. `emlint` does not promise its circuit checks stable between releases, so the manifest keeps their outcomes apart, under `emlint_provisional`, and compares them only under the pinned `emlint` version; a warning or error from one still fails the build.
 
 ### Budgets and caps
 
@@ -42,12 +48,24 @@ The surface-code models have their errors decomposed into edges, so matching dec
 | `qldpc-memory.56-6-7` | 670 | 9,000 s |
 | `qldpc-memory.48-4-7` | 1,070 | 9,000 s |
 | `surface-memory.49-1-7` | 9,400 | 9,000 s |
+| `qldpc-memory.102-8-6` | 560 | 9,000 s |
+| `qldpc-memory.130-14-6` | 680 | 9,000 s |
+| `color-memory.37-1-7` | 1,310 | 9,000 s |
+| `qldpc-memory.72-12-6.1x` | 4,250 | 9,000 s |
+| `qldpc-memory.56-6-7.1x` | 4,430 | 9,000 s |
+| `qldpc-memory.48-4-7.1x` | 7,000 | 9,000 s |
+| `surface-memory.49-1-7.1x` | 60,300 | 9,000 s |
+| `qldpc-memory.102-8-6.1x` | 3,750 | 9,000 s |
+| `qldpc-memory.130-14-6.1x` | 4,570 | 9,000 s |
+| `qldpc-memory.90-4-9.1x` | 2,130 | 9,000 s |
+| `qldpc-memory.104-30-8.1x` | 740 | 9,000 s |
+| `color-memory.37-1-7.1x` | 8,780 | 9,000 s |
 
-A claimed task is decoded as 16 shards of this budget, pooled before the test, and so is every task of a baseline in v0.1; an unclaimed task gets one. From v0.2, a baseline that does not hold the record gets 4 in either time category ([`RULES.md`](RULES.md), "How it runs").
+A claimed task is decoded as 16 shards of this budget, pooled before the test, and so is a task on which a baseline holds the record. On any other task a baseline gets 4, in either time category, and an unclaimed task of any other entry gets one ([`RULES.md`](RULES.md), "How it runs").
 
-The cap covers compile and decode for both bases of one shard. Each official job calibrates it on its own runner, as 10× the wall-clock of serial BP+LSD-0 on the task's shot budget, held to at most 1.5× the nominal cap. The shot budgets are what 10× serial BP+LSD-0 decodes in 9,000 s on the median runner of the freeze timing. The decoder runs on one CPU with 4,096 MB of memory and no network. [`RULES.md`](RULES.md), "How it runs" and "Shot budgets", gives the details. "Shot budgets" there also gives the minimum detectable effect of each task.
+The cap covers compile and decode for both bases of one shard. In the 10x category each official job calibrates it on its own runner, as 10× the wall-clock of serial BP+LSD-0 on the task's shot budget, held to at most 1.5× the nominal cap. The budgets of the four v0.1 tasks at 10x are what 10× serial BP+LSD-0 decodes in 9,000 s on the median runner of the freeze timing. The others follow the rule in [`scouting/v02/RANKED.md`](scouting/v02/RANKED.md). The decoder runs on one CPU with 4,096 MB of memory and no network. [`RULES.md`](RULES.md), "How it runs" and "Shot budgets", gives the details. "Shot budgets" there also gives the minimum detectable effect of each task.
 
-From v0.2, a task can also have a second record, for decoders within 1× serial BP+LSD-0's time. It has a shot budget and a nominal cap of its own, and its name ends in `.1x` ([`RULES.md`](RULES.md), "Time categories"). No v0.1 task has one.
+A name ending in `.1x` is the task's second record, for decoders within 1× serial BP+LSD-0's time ([`RULES.md`](RULES.md), "Time categories").
 
 ## The correctness gate
 
@@ -79,16 +97,16 @@ The pinned baselines are in [`baselines/baselines.py`](baselines/baselines.py), 
 
 | Baseline | Settings | Tasks |
 | --- | --- | --- |
-| BP+LSD-0 (`bplsd0`) | serial min-sum BP, scaling 0.625, LSD order 0, priors from the model | all four |
-| BP+OSD-0 (`bposd0`) | serial min-sum BP, scaling 0.625, OSD order 0, priors from the model | all four |
+| BP+LSD-0 (`bplsd0`) | serial min-sum BP, scaling 0.625, LSD order 0, priors from the model | every task |
+| BP+OSD-0 (`bposd0`) | serial min-sum BP, scaling 0.625, OSD order 0, priors from the model | every task |
 | PyMatching (`pymatching`) | PyMatching 2 on the decomposed model | `surface-memory.49-1-7` |
 | BeliefMatching (`beliefmatching`) | BeliefMatching, 20 BP iterations | `surface-memory.49-1-7` |
 | EBP+PyMatching (`ebpmatching`) | PyMatching with extrinsic BP weights, 20 BP iterations, damping 0.5 | `surface-memory.49-1-7` |
-| Relay-BP (`relaybp`) | Relay-BP, stop_nconv 30, gamma0 0.1, 80 pre-iterations, then up to 300 relay legs of 60 iterations | `qldpc-memory.72-12-6` `qldpc-memory.56-6-7` `qldpc-memory.48-4-7` |
+| Relay-BP (`relaybp`) | Relay-BP, stop_nconv 30, gamma0 0.1, 80 pre-iterations, then up to 300 relay legs of 60 iterations | every `qldpc-memory` and `color-memory` task |
 
 The BP iteration count is 30. Serial BP+LSD-0 also sets each job's time cap.
 
-Each task's reigning record starts as its best pinned baseline. Their failure rates, both bases pooled, are recorded in [`freeze/main_run.json`](freeze/main_run.json). They come from the confirm runs that pinned those baselines, on held-out shots of the main freeze run (`max_iter` 30). On the qLDPC tasks that is run [51353778073](https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51353778073), with 16,000 shots per task. There Relay-BP failed 54.2%, 75.4% and 71.0% less often than BP+OSD-0, the best baseline until then, on `[[72,12,6]]`, `[[56,6,7]]` and `[[48,4,7]]`. On the surface task it is run [51318852605](https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51318852605), which pinned EBP+PyMatching on 1,320,000 held-out shots of the main run. There it failed 23.0% less often than BeliefMatching, the best baseline until then (0.46%). [`board/leaders.json`](board/leaders.json) names the initial leaders:
+Each reigning record starts as the best pinned baseline there. The first records of v0.2 are listed below the v0.1 ones. The failure rates of the v0.1 ones, both bases pooled, are recorded in [`freeze/main_run.json`](freeze/main_run.json). They come from the confirm runs that pinned those baselines, on held-out shots of the main freeze run (`max_iter` 30). On the qLDPC tasks that is run [51353778073](https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51353778073), with 16,000 shots per task. There Relay-BP failed 54.2%, 75.4% and 71.0% less often than BP+OSD-0, the best baseline until then, on `[[72,12,6]]`, `[[56,6,7]]` and `[[48,4,7]]`. On the surface task it is run [51318852605](https://github.com/unitaryfoundation/decoder-challenge/actions/runs/51318852605), which pinned EBP+PyMatching on 1,320,000 held-out shots of the main run. There it failed 23.0% less often than BeliefMatching, the best baseline until then (0.46%). [`board/leaders.json`](board/leaders.json) names the initial leaders. Those of v0.1, which v0.2 keeps in the 10x category:
 
 | Task | Best baseline | LFR |
 | --- | --- | ---: |
@@ -97,31 +115,40 @@ Each task's reigning record starts as its best pinned baseline. Their failure ra
 | `qldpc-memory.48-4-7` | Relay-BP | 0.89% |
 | `surface-memory.49-1-7` | EBP+PyMatching | 0.35% |
 
+Those v0.2 added, with the name of each setting in [`baselines/baselines.py`](baselines/baselines.py). The tuning runs that picked them favor the settings they pick, so no rate is given here: each one's first official run measures it.
+
+| Ranked name | First record | Setting |
+| --- | --- | --- |
+| `qldpc-memory.102-8-6` | Relay-BP | `relay_n30_g010_sf` |
+| `qldpc-memory.130-14-6` | Relay-BP | `relaybp` |
+| `color-memory.37-1-7` | Relay-BP | `relay_n10_g065_sf` |
+| `qldpc-memory.72-12-6.1x` | Relay-BP | `relay_nconv5` |
+| `qldpc-memory.56-6-7.1x` | Relay-BP | `relay_nconv5` |
+| `qldpc-memory.48-4-7.1x` | Relay-BP | `relay_n3_g035_bb` |
+| `surface-memory.49-1-7.1x` | EBP+PyMatching | `ebp_pymatching` |
+| `qldpc-memory.102-8-6.1x` | Relay-BP | `relay_n1_g035_sf` |
+| `qldpc-memory.130-14-6.1x` | Relay-BP | `relay_n1_g010_bb` |
+| `qldpc-memory.90-4-9.1x` | Relay-BP | `relay_n1_g035_sf` |
+| `qldpc-memory.104-30-8.1x` | Relay-BP | `relay_n1_g035_sf` |
+| `color-memory.37-1-7.1x` | VibeLSD | `vibelsd_l32_m1` |
+
 The board's task tables put the reigning record first, then any earlier records, newest first. The other valid entries follow under a "Not ranked" line, by LFR.
 
 Before the freeze, the freeze measurements checked retuned baselines, Relay-BP, PanDEMonium and (on the surface task) correlated matching and matching with extrinsic BP weights against the 5% significance bar within the cap, and pinned the strongest method that cleared it ([`RULES.md`](RULES.md), "Baselines").
 
-## Out of scope for v0.1
+## The tasks added in v0.2
 
-Biased, SI1000 and erasure noise, held-out codes, and larger codes are not in v0.1. Held-out codes are scored from v0.2. From then on, tasks with other noise, circuits that are not memories, or shots from another model than the decoder's can also be reported without being ranked ([`RULES.md`](RULES.md), "Reported-only tasks"). They belong to no ranked task list. The ones defined so far are below.
+Version 0.2.0 added four tasks on the `qldpc-memory` track and one on a new track, `color-memory` ([#215](https://github.com/unitaryfoundation/decoder-challenge/issues/215)). The circuits of the first four are read from the same commit as the v0.1 tasks', and [`suite/color_code.py`](suite/color_code.py) generates those of the color code. The four v0.1 tasks stay ranked with their v0.1 budgets, and gained a 1x record ([#240](https://github.com/unitaryfoundation/decoder-challenge/issues/240)).
 
-## New ranked tasks, from v0.2
+`[[90,4,9]]` is ranked at 1x only, because no slower decoder tried there beats its 1x record: in local tests at p = 0.0045, `relay_n30_g010_sf` failed on 23 of 1,000 shots and `relay_n1_g035_sf` on 21. Its rate was raised from the 0.004 it was scouted at, which gave too few failures to compare decoders well ([#285](https://github.com/unitaryfoundation/decoder-challenge/issues/285)). The shot budgets come from timings in the worker container, and the starting baselines from tuning runs ([`scouting/v02/RANKED.md`](scouting/v02/RANKED.md) for the first four codes, [`scouting/v02/COLOR.md`](scouting/v02/COLOR.md) for the color code, [#181](https://github.com/unitaryfoundation/decoder-challenge/issues/181)).
 
-Not in force before v0.2 ([#215](https://github.com/unitaryfoundation/decoder-challenge/issues/215)). [`suite/next.json`](suite/next.json) defines four more tasks on the `qldpc-memory` track and one on a new track, `color-memory`, and [`suite/NEXT_MANIFEST.json`](suite/NEXT_MANIFEST.json) pins their circuits and models. The circuits of the first four are read from the same commit as the v0.1 tasks', and [`suite/color_code.py`](suite/color_code.py) generates those of the color code. All have the same noise and pass the same `emlint` checks. The four v0.1 tasks stay ranked, in both time categories: `suite/next.json` also has their 1x budgets and proposed first records ([#240](https://github.com/unitaryfoundation/decoder-challenge/issues/240)).
-
-| Task | Code | p | Rounds | Detectors | Observables | Mechanisms (X / Z) | Time categories |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `qldpc-memory.102-8-6` | `[[102,8,6]]` planar code with open boundaries | 0.0035 | 6 | 996 | 8 | 20,551 / 20,536 | 1x and 10x |
-| `qldpc-memory.130-14-6` | `[[130,14,6]]` lifted-product code | 0.003 | 6 | 720 | 14 | 20,270 / 20,190 | 1x and 10x |
-| `qldpc-memory.90-4-9` | `[[90,4,9]]` code with weight-5 checks | 0.004 | 9 | 1,620 | 4 | 30,420 / 30,150 | 1x only |
-| `qldpc-memory.104-30-8` | `[[104,30,8]]` pair-partition code with weight-8 checks | 0.003 | 8 | 2,496 | 30 | 49,738 / 49,738 | 1x only |
-| `color-memory.37-1-7` | `[[37,1,7]]` triangular 2D color code, superdense syndrome circuit | 0.003 | 7 | 252 | 1 | 9,941 / 9,143 | 1x and 10x |
-
-A time category holds an entry to about 1 or to 10 times the time of serial BP+LSD-0 ([#159](https://github.com/unitaryfoundation/decoder-challenge/issues/159)). `[[90,4,9]]` is ranked at 1x only because its best 10x baseline fails on about 0.5% of shots, too few for a new decoder to show an improvement. The shot budgets of the first four codes come from timings in the worker container, and their starting baselines from a tuning run ([`scouting/v02/RANKED.md`](scouting/v02/RANKED.md)). Those of the color code are still drafts ([`scouting/v02/COLOR.md`](scouting/v02/COLOR.md), [#181](https://github.com/unitaryfoundation/decoder-challenge/issues/181)).
-
-On `surface-memory.49-1-7` the 1x category is not a contest for faster decoders. EBP + PyMatching, the best baseline there, takes about 0.09 times serial BP+LSD-0's time in the official v0.1 runs, so it is the proposed first record in both categories ([#293](https://github.com/unitaryfoundation/decoder-challenge/issues/293)). What the 1x category adds is precision: 60,300 shots per basis and shard instead of 9,400, so it can detect smaller improvements. A decoder that takes between 1 and 10 times serial BP+LSD-0's time can only enter the 10x one.
+On `surface-memory.49-1-7` the 1x category is not a contest for faster decoders. EBP + PyMatching, the best baseline there, takes about 0.09 times serial BP+LSD-0's time in the official v0.1 runs, so it is the first record in both categories ([#293](https://github.com/unitaryfoundation/decoder-challenge/issues/293)). What the 1x category adds is precision: 60,300 shots per basis and shard instead of 9,400, so it can detect smaller improvements. A decoder that takes between 1 and 10 times serial BP+LSD-0's time can only enter the 10x one.
 
 The color code has its own track, `color-memory` ([#278](https://github.com/unitaryfoundation/decoder-challenge/issues/278)). Its model has errors that flip three or more detectors and is not decomposed, so the BP baselines can read it and the matching ones of the surface track cannot. Its detectors carry coordinates (x, y, round, color and basis), for decoders that use the color structure. Such a decoder can work at every distance of the color code and still not read a bivariate bicycle code. So a `general` entry on this track is tested on a smaller color code, `[[19,1,5]]`, and not on `[[30,4,6]]`. The track has no held-out codes and no reported-only tasks.
+
+## Out of scope
+
+Biased, SI1000 and erasure noise, circuits that are not memories, and shots from another model than the decoder's are not ranked. They can be reported ([`RULES.md`](RULES.md), "Reported-only tasks"), and the tasks defined so far are below.
 
 ## Reported-only tasks, from v0.2
 
@@ -143,6 +170,7 @@ Not in force before v0.2, and never ranked ([`suite/reported.json`](suite/report
 - **`transversal-cnot.50-2-5`.** A logical CNOT between two distance-5 rotated surface codes, the control and the target: one physical CX from each data qubit of the first to the same one of the second. There are 5 rounds of syndrome extraction before it and 5 after, each as in the ranked surface circuits, and the noise is the ranked one. This is the setting of Sahay et al. ([arXiv:2408.01393](https://arxiv.org/abs/2408.01393)), with d rounds on each side of the gate. [`suite/transversal_cnot.py`](suite/transversal_cnot.py) generates the circuits.
   - **What it measures.** The Z circuit starts in |00⟩ and reads both logical Zs. The X circuit starts in |++⟩ and reads both logical Xs. A shot fails if either is wrong. The gate copies X errors from control to target and Z errors from target to control, so the target is the harder one in the Z circuit and the control in the X circuit.
   - **Detectors.** The gate turns some checks of one code into a product with the other's, and their first detector after it compares outcomes of both, as in Cain et al. ([arXiv:2403.03272](https://arxiv.org/abs/2403.03272)). A measurement error just before the gate then flips three detectors over the two codes. No edges of the model add up to that, so matching decoders cannot use such errors: BeliefMatching and EBP + PyMatching refuse the model, and PyMatching ignores every error with more than two detectors.
+  - **Who runs it.** Entries on the qLDPC track, and from v0.3 also those on the surface track ([#281](https://github.com/unitaryfoundation/decoder-challenge/issues/281)). A decoder that refuses the model is shown as DNF, with its error message, and stays valid.
   - **Distance.** The circuit distance is 5 in both bases, by an exact search in [`tests/test_transversal_cnot.py`](tests/test_transversal_cnot.py).
 - **`noncss-memory.108-12-6`.** A memory of Chamon's code ([arXiv:1006.4871](https://arxiv.org/abs/1006.4871)) on a 6 × 6 × 6 torus. Every check has weight 6: X on two qubits, Y on two and Z on two. The code is not CSS in any choice of basis for each qubit. The circuits have 6 rounds, one ancilla per check and the ranked noise, preparation and readout included. [`suite/chamon.py`](suite/chamon.py) generates them.
   - **What it measures.** All data qubits are prepared and measured in X, or all in Z, and a shot fails if any of the 12 logical operators read out is wrong. It asks what a decoder loses if it relies on a CSS code's split into X and Z checks. Given the information of one type alone, serial BP+LSD-0 failed on 112 of 200 shots, against 9 with every check. On `[[72,12,6]]`, at p = 0.004, it was 17 against 3.

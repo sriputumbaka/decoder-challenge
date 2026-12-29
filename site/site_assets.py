@@ -1,38 +1,39 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: site/site_assets.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
-#   adapted: the shared look without the rules this board has no markup for (issue #309); BOARD_CSS (the synthesis board's styles) plus stats, regime, leader, per-basis, level, scroll-wrapper, narrow-screen, chart, chart-key, current-page, notes, skip-link and challenges styles for the decoder board;
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
+#   adapted: the shared look without the rules this board has no markup for (issue #309), with a logo of its own and one set of table.board rules; BOARD_CSS (the synthesis board's styles) plus stats, regime, leader, per-basis, level, scroll-wrapper, narrow-screen, chart, chart-key, current-page, notes, skip-link and challenges styles for the decoder board;
 #     upstream's badge, tag-filter and fieldnote styles not ported (this board has none of those)
 """Static assets of the site: the palette, the inline SVG marks and icons, and the shared CSS."""
-
-import re
 
 # Palette (single source of truth; the CSS :root and the inline SVGs all draw
 # from these). Adopts the Unitary Foundation brand: deep purple as the readable
 # primary accent, signature bright yellow as the highlight (records, hero glow,
-# logo node), near-black surfaces. Green is kept as the functional tier
+# logo), near-black surfaces. Green is kept as the functional tier
 # signal (certified exact) for chart and badge legibility.
 ACCENT = "#36006c"  # UF deep purple (links, accents, stars) — reads on white
-HILITE = "#ffff00"  # UF signature yellow (highlight node, hero glow, records)
+HILITE = "#ffff00"  # UF signature yellow (logo, hero glow, records)
 EXACT = "#059669"  # certified-exact green, on light backgrounds
-GREEN_BRIGHT = HILITE  # marks on the dark surface (logo highlight) — now yellow
 DARK = "#111111"  # near-black surface: hero background + logo/UI tiles
 
-# Logo mark: a six-node cyclic graph (the node-and-edge structure associated
-# with qLDPC / Tanner graphs) on a dark tile, one node highlighted. Used for
-# the favicon, hero, and footer. All attributes quoted so it is valid as a
-# standalone SVG file (parsed as XML) and inline in HTML.
-MARK = f"""\
-<rect x="1" y="1" width="62" height="62" rx="14" fill="{DARK}" \
-stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
-<g stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.9">
-<line x1="32" y1="14" x2="16" y2="23"/><line x1="16" y1="23" x2="16" y2="41"/>
-<line x1="16" y1="41" x2="32" y2="50"/><line x1="32" y1="50" x2="48" y2="41"/>
-<line x1="48" y1="41" x2="48" y2="23"/><line x1="48" y1="23" x2="32" y2="14"/></g>
-<g fill="#ffffff"><circle cx="16" cy="23" r="5"/><circle cx="16" cy="41" r="5"/>
-<circle cx="32" cy="50" r="5"/><circle cx="48" cy="41" r="5"/>
-<circle cx="48" cy="23" r="5"/></g>
-<circle cx="32" cy="14" r="5.5" fill="{GREEN_BRIGHT}"/>"""
+# Logo mark: two lit detection events joined by a path on a 3 x 3 grid of checks, on a dark tile: what a decoder works
+# out. Used for the favicon and the footer, and drawn again in site_og_image.py. All attributes quoted so it is valid
+# as a standalone SVG file (parsed as XML) and inline in HTML.
+MARK_EVENTS = ((16, 16), (48, 32))
+MARK_PATH = ((16, 16), (32, 16), (32, 32), (48, 32))
+MARK_QUIET = ((48, 16), (16, 32), (16, 48), (32, 48), (48, 48))
+
+
+def _mark():
+    dots = "".join(f'<circle cx="{x}" cy="{y}" r="4"/>' for x, y in MARK_QUIET)
+    lit = "".join(f'<circle cx="{x}" cy="{y}" r="7"/>' for x, y in MARK_EVENTS)
+    path = " ".join(f"{x},{y}" for x, y in MARK_PATH)
+    return (f'<rect x="1" y="1" width="62" height="62" rx="14" fill="{DARK}" '
+            f'stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/><g fill="#ffffff" opacity="0.75">{dots}</g>'
+            f'<polyline points="{path}" fill="none" stroke="{HILITE}" stroke-width="5" stroke-linecap="round" '
+            f'stroke-linejoin="round"/><g fill="{HILITE}">{lit}</g>')
+
+
+MARK = _mark()
 
 FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' + MARK + "</svg>"
 
@@ -84,100 +85,6 @@ UF_LOGO = (
     'V68.7371H255.629V44.6399H279.727Z" fill="black"/>'
     "</svg>"
 )
-
-# Small inline copy of the site mark (the hexagon graph), without the dark
-# tile and recoloured to the accent so it reads on a light row. Used to flag a
-# code as submitted through the challenge, the way the star flags the frontier.
-HEX_MARK = (
-    '<svg class=hexmark viewBox="0 0 64 64" width="15" height="15" '
-    'aria-hidden="true">'
-    '<g stroke="currentColor" stroke-width="5" stroke-linecap="round">'
-    '<line x1="32" y1="14" x2="16" y2="23"/><line x1="16" y1="23" x2="16" y2="41"/>'
-    '<line x1="16" y1="41" x2="32" y2="50"/><line x1="32" y1="50" x2="48" y2="41"/>'
-    '<line x1="48" y1="41" x2="48" y2="23"/><line x1="48" y1="23" x2="32" y2="14"/></g>'
-    '<g fill="currentColor"><circle cx="16" cy="23" r="6"/>'
-    '<circle cx="16" cy="41" r="6"/><circle cx="32" cy="50" r="6"/>'
-    '<circle cx="48" cy="41" r="6"/><circle cx="48" cy="23" r="6"/></g>'
-    f'<circle cx="32" cy="14" r="6.5" fill="{GREEN_BRIGHT}"/></svg>'
-)
-
-# a person glyph, shown in the model column for classical (human) constructions
-# that were not produced by an AI model.
-HUMAN_MARK = (
-    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" '
-    'fill="none" stroke="currentColor" stroke-width="1.4" '
-    'stroke-linecap="round" stroke-linejoin="round">'
-    '<circle cx="8" cy="5" r="2.6"/>'
-    '<path d="M2.8 14c0-3 2.4-4.6 5.2-4.6S13.2 11 13.2 14"/></svg>'
-)
-
-# Claude mark (the sunburst), shown in the model column for codes a contributor
-# reports were produced with Claude. Official brand mark, in brand coral.
-CLAUDE_MARK = (
-    '<svg class=modelicon viewBox="0 0 24 24" width="15" height="15" '
-    'role="img" aria-label="Claude"><title>Claude</title>'
-    '<path fill="#D97757" d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275'
-    "h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215"
-    "-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514"
-    ".0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356"
-    "l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225"
-    ".8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457"
-    "-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17"
-    "-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336"
-    ".419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091"
-    ".255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764"
-    "-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021"
-    "-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85"
-    "-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414"
-    "-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396"
-    "-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136"
-    "-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522"
-    ".4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h"
-    "-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218"
-    ".4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432"
-    ".6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721"
-    "-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703"
-    "-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53"
-    ".2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446"
-    "-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357"
-    " 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457"
-    '-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>'
-)
-
-
-def prune_sprite(page):
-    """Drop the sprite's <symbol>s that the page never references.
-
-    Every page inlines MARK_SPRITE; a detail page uses at most one or two
-    marks, and the unused ones cost ~2 KB on each of thousands of pages.
-    """
-
-    def keep(m):
-        return m.group(0) if f'href="#{m.group(1)}"' in page else ""
-
-    return re.sub(r'<symbol id="([\w-]+)".*?</symbol>', keep, page, count=0, flags=re.S)
-
-
-def _svg_inner(svg):
-    return svg[svg.index(">") + 1 : svg.rindex("</svg>")]
-
-
-MARK_SPRITE = (
-    '<svg style="display:none" aria-hidden="true">'
-    f'<symbol id="mark-hex" viewBox="0 0 64 64">{_svg_inner(HEX_MARK)}</symbol>'
-    '<symbol id="mark-human" viewBox="0 0 16 16" fill="none" stroke="currentColor" '
-    'stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'
-    f"{_svg_inner(HUMAN_MARK)}</symbol>"
-    f'<symbol id="mark-claude" viewBox="0 0 24 24">{_svg_inner(CLAUDE_MARK)}</symbol>'
-    "</svg>"
-)
-HEX_MARK_USE = '<svg class=hexmark width="15" height="15" aria-hidden="true"><use href="#mark-hex"/></svg>'
-HUMAN_MARK_USE = '<svg width="14" height="14" aria-hidden="true"><use href="#mark-human"/></svg>'
-CLAUDE_MARK_USE = (
-    '<svg class=modelicon width="15" height="15" role="img" aria-label="Claude">'
-    '<title>Claude</title><use href="#mark-claude"/></svg>'
-)
-
 
 # GitHub mark (official octocat silhouette), inherits the link color.
 GH_ICON = (
@@ -317,37 +224,22 @@ font-family:'Space Mono',ui-monospace,monospace;
 text-transform:uppercase;letter-spacing:.03em}}
 .how p{{margin:0;color:var(--mut);
 font-size:14px}}
-table.board{{border-collapse:collapse;width:100%;table-layout:fixed;
-font-size:14px;margin:12px 0}}
-.board th,.board td{{padding:.55rem .9rem;text-align:left;white-space:nowrap;
-border-bottom:1px solid var(--ln)}}
-.board th{{font-size:12px;text-transform:uppercase;letter-spacing:.04em;
-font-family:'Space Mono',ui-monospace,monospace;
-color:var(--mut);cursor:pointer;user-select:none;border-bottom:2px solid var(--ln)}}
+table.board{{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0}}
+table.board th,table.board td{{padding:6px 5px;text-align:left;border-bottom:1px solid var(--ln)}}
+table.board th{{font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+font-family:'Space Mono',ui-monospace,monospace;color:var(--mut)}}
 /* box-shadow stands in for the bottom border, which a collapsed table drops from a sticky cell. */
 .board thead th{{position:sticky;top:0;z-index:3;
 background:var(--bg);box-shadow:0 2px 0 var(--ln)}}
-.board th:hover{{color:var(--ink)}}.board td.num,.board th.num{{text-align:center;
-font-variant-numeric:tabular-nums}}
+/* A name breaks at its hyphens, and inside a word only when one word alone is too long. */
+table.board td:first-child{{overflow-wrap:break-word;min-width:14ch}}
+table.board td.num,table.board th.num{{text-align:right;font-variant-numeric:tabular-nums}}
+table.board td.num{{white-space:nowrap}}
+table.board tr.divider td{{background:var(--soft);font-size:13px;color:var(--mut)}}
+/* The note keeps to the visible part of a board that scrolls. */
+.board tr.divider div{{position:sticky;left:5px;width:fit-content;max-width:min(1022px,calc(100vw - 76px))}}
+.board tbody tr:hover{{background:#f6f3fb}}
 .etal{{color:var(--mut)}}
-.board tbody tr{{cursor:pointer}}.board tbody tr:hover{{background:#f6f3fb}}
-@media(max-width:1000px){{table.board{{table-layout:auto;min-width:820px}}}}
-/* Narrow screens: each row becomes a card, so every field stays visible without a horizontal scroll. The header is
-   dropped; each cell carries its own label via data-label. */
-@media(max-width:820px){{
-table.board,.board tbody,.board tr,.board td{{display:block;width:auto}}
-table.board{{min-width:0;font-size:13px;margin:12px 0}}
-.board thead{{display:none}}
-.board tr{{display:flex;flex-wrap:wrap;align-items:baseline;
-border:1px solid var(--ln);border-radius:12px;margin:0 0 8px;
-padding:9px 12px 8px;background:var(--soft)}}
-.board td{{display:flex;justify-content:space-between;align-items:baseline;
-gap:16px;padding:3px 0;border:0;white-space:normal;text-align:right}}
-.board td::before{{content:attr(data-label);color:var(--mut);flex:0 0 auto;
-font-family:'Space Mono',ui-monospace,monospace;font-size:11px;
-text-transform:uppercase;letter-spacing:.04em;text-align:left}}
-.board td.num{{text-align:right}}
-.board tr{{position:relative}}}}
 /* phones: reclaim horizontal space and shrink oversized headers */
 @media(max-width:560px){{.wrap{{padding:0 14px}}
 header.hero{{padding:34px 0 30px}}
@@ -421,16 +313,6 @@ main:focus{{outline:none}}
 .lvl.invalid{{background:#fdecec;color:#9b1c1c;border-color:#f5c2c2}}
 .lvl.evidence{{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}}
 .adv{{font-size:12px;color:{ACCENT};font-weight:700}}
-table.board{{width:100%;border-collapse:collapse;font-size:14px;table-layout:auto}}
-/* A name breaks at its hyphens, and inside a word only when one word alone is too long. */
-table.board td:first-child{{overflow-wrap:break-word;min-width:14ch}}
-table.board td{{overflow:visible;white-space:normal}}
-table.board th{{white-space:normal;font-size:11px}}
-table.board th,table.board td{{padding:6px 5px;border-bottom:1px solid var(--ln);text-align:left}}
-table.board tr.divider td{{background:var(--soft);font-size:13px;color:var(--mut)}}
-/* The note keeps to the visible part of a board that scrolls. */
-.board tr.divider div{{position:sticky;left:5px;width:fit-content;max-width:min(1022px,calc(100vw - 76px))}}
-table.board td.num,table.board th.num{{text-align:right;font-variant-numeric:tabular-nums}}
 dl.facts{{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;font-size:14px}}
 dl.facts dt{{font-weight:700}}
 dl.facts dd{{overflow-wrap:anywhere}}
@@ -545,9 +427,6 @@ figure.progress svg{{width:100%;height:auto;display:block}}
 .taskcard .note{{margin:8px 0 0}}
 .basis{{white-space:nowrap;font-size:13px;color:var(--mut)}}
 .note{{font-size:13px;color:var(--mut)}}
-table.board td.num{{white-space:nowrap}}
-/* A board too wide for the page scrolls sideways inside its wrapper, which takes keyboard focus; nothing on the board is
-   clickable but its links, so no pointer cursor on headers or rows. */
 .topnav a[aria-current]{{color:{HILITE};border-color:{HILITE}}}
 .chartkey{{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;margin:0 0 6px;padding:0}}
 .chartkey li{{display:inline-flex;align-items:center;gap:6px}}
@@ -555,6 +434,7 @@ figure.progress .chartkey svg{{width:22px;height:14px;flex:none}}
 .more{{margin:6px 0}}
 .more summary{{cursor:pointer;font-weight:700}}
 .more p{{margin:6px 0}}
+/* A board too wide for the page scrolls sideways inside its wrapper, which takes keyboard focus. */
 .boardwrap{{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0;
  /* A shadow at each edge that hides more columns: the page-coloured layers scroll with the table and cover it. */
  background:linear-gradient(90deg,var(--bg) 30%,transparent) 0 0/40px 100% no-repeat local,
@@ -562,17 +442,21 @@ figure.progress .chartkey svg{{width:22px;height:14px;flex:none}}
  linear-gradient(90deg,rgba(17,17,17,.28),transparent) 0 0/14px 100% no-repeat scroll,
  linear-gradient(270deg,rgba(17,17,17,.28),transparent) 100% 0/14px 100% no-repeat scroll}}
 .boardwrap:focus-visible{{outline:2px solid {ACCENT};outline-offset:2px}}
-@media(max-width:1000px){{table.board{{min-width:0}}}}
-.board th,.board tbody tr{{cursor:auto}}
-/* The shared narrow-screen card layout (each cell labelled by data-label):
-   undo the board cell padding and borders above inside the cards, and give
-   each cell a line of its own, label left and value right. The label floats,
-   so a value of several links or lines wraps as text beside it. */
+/* Narrow screens: each row becomes a card, so every field stays visible without a horizontal scroll. The header is
+   dropped; each cell has a line of its own, its label (data-label) left and its value right. The label floats, so a
+   value of several links or lines wraps as text beside it. */
 @media(max-width:820px){{
+table.board,.board tbody{{display:block}}
+.board thead{{display:none}}
+.board tr{{display:flex;flex-wrap:wrap;align-items:baseline;position:relative;
+border:1px solid var(--ln);border-radius:12px;margin:0 0 8px;
+padding:9px 12px 8px;background:var(--soft)}}
 table.board td{{display:block;flex:0 0 100%;min-width:0;padding:4px 0;border:0;text-align:right;
  overflow-wrap:anywhere}}
 table.board td+td{{border-top:1px solid var(--ln)}}
-table.board td::before{{float:left;margin-right:16px;line-height:20px}}
+table.board td::before{{content:attr(data-label);float:left;margin-right:16px;line-height:20px;color:var(--mut);
+font-family:'Space Mono',ui-monospace,monospace;font-size:11px;
+text-transform:uppercase;letter-spacing:.04em;text-align:left}}
 table.board td::after{{content:"";display:block;clear:both}}
 table.board td.num{{white-space:normal}}
 .board tr.divider td{{text-align:left}}

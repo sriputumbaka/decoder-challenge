@@ -28,7 +28,8 @@ stable between releases, so their outcomes are recorded apart, under
 emlint_provisional, and compared only when the emlint version is the pinned one.
 
 A task may also carry these optional keys. One that leaves them out builds as
-described above, and every v0.1 task does.
+described above, and every v0.1 task does. The color codes set source and redundancy, and the four qLDPC
+codes added in v0.2 set redundancy.
 
     noise        a recipe other than the uniform one: see noisy(). Its rates are multiples of the task's p.
     source       {"generator": <a name in GENERATORS>, "distance": d, "rounds": r} instead of the pinned commit.
@@ -41,7 +42,7 @@ described above, and every v0.1 task does.
 them against HELD_OUT_MANIFEST.json. An official run builds only the codes it drew. --reported does the same
 for the reported-only tasks (reported.json, REPORTED_MANIFEST.json). One that samples its shots from another
 circuit than the decoder's model describes has both built, linted and pinned. --next does it for the ranked
-tasks that wait for the next suite version (next.json, NEXT_MANIFEST.json).
+tasks that wait for the next suite version (next.json, NEXT_MANIFEST.json), when there are any.
 """
 
 import argparse
@@ -65,6 +66,7 @@ import color_code  # noqa: E402
 import held_out  # noqa: E402
 import reported  # noqa: E402
 import transversal_cnot  # noqa: E402
+import xzzx  # noqa: E402
 P_REF = 0.001  # the rate the board commits its circuits at
 NOISE = {"X_ERROR", "Z_ERROR", "DEPOLARIZE1", "DEPOLARIZE2"}
 MEASURES = {"M", "MX", "MY", "MR", "MRX", "MRY", "MPP"}
@@ -302,6 +304,8 @@ GENERATORS.update({f"transversal_cnot:surface_{basis.lower()}": (
     basis, functools.partial(transversal_cnot.surface, basis, P_REF)) for basis in "XZ"})
 GENERATORS.update({f"chamon:memory_{basis.lower()}": (
     basis, functools.partial(chamon.memory, basis, P_REF)) for basis in "XZ"})
+GENERATORS.update({f"xzzx:memory_{basis.lower()}": (
+    basis, functools.partial(xzzx.memory, basis, P_REF)) for basis in "XZ"})
 
 
 def source_circuit(task, board, commit):

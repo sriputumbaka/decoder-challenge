@@ -7,6 +7,9 @@ It shows how to keep to the rules (RULES.md, "What a submission is" and "Valid e
 - onnxruntime gets one thread, because the container has one CPU.
 - A prediction depends on the model and on its own shot only. Sums of ordinary floats can round differently when the
   batch size changes, so the weights are integers: below 2^24 every float32 sum of integers is exact, in any order.
+  Ordinary float weights are allowed too. Then run every sum in onnxruntime: in our tests its results did not depend
+  on the batch, but nothing promises that on every CPU. NumPy's `@` does depend on it, even in batches of a fixed size.
+  Decoding one shot per call is always safe, and slower.
 
 The network is trained for two models, one per memory basis, so a decoder like this one is `instance_specific`.
 """

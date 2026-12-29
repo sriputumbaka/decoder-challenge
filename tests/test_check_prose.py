@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_prose.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder-challenge paths in the fixtures; the `synth submit` footer case replaced by an HTML comment; weights instead of circuits left out of the added lines;
 #     the unfilled-template cases use this repository's template, with a guard against placeholders the rule does not know; upstream's fieldnote modify, delete and frontmatter cases not ported
 """Tests for verify/check_prose.py.
@@ -711,3 +711,47 @@ def test_a_github_merge_line_names_a_branch_not_a_repository():
     # A repository named anywhere else in the message is still caught.
     named = cleaned + f"\nSee {org}/some-private-repo for details."
     assert C.unlisted_repositories(C.GITHUB_MERGE_LINE.sub(r"\1<owner>/\2", named))
+
+
+def test_dependabot_pr_body_skips_scaffolding_checks(tmp_path):
+    root, _ = _git_repo(tmp_path)
+    body = tmp_path / "body.md"
+    body.write_text("Bumps foo from 1.0 to 1.1.\n\n<!-- dependabot release note -->\n- [ ] upstream checklist item\n")
+    alice = run("--root", root, "--base", "main", "--files", "--body-file", body, "--pr-author", "alice")
+    assert alice.returncode == 1
+    assert "leftover scaffolding" in alice.stdout
+    bot = run("--root", root, "--base", "main", "--files", "--body-file", body, "--pr-author", "dependabot[bot]")
+    assert bot.returncode == 0, bot.stdout + bot.stderr
+
+
+def test_a_missing_body_file_fails_closed(tmp_path, capsys):
+    assert check_prose.main(["--root", str(tmp_path), "--body-file", str(tmp_path / "absent.md")]) == 1
+    assert "body file does not exist" in capsys.readouterr().out
+
+
+def test_run_pr_checks_missing_body_file_fails_closed(tmp_path, capsys):
+    import run_pr_checks
+
+    assert run_pr_checks.main(["--root", str(tmp_path), "--author", "t",
+                               "--body-file", str(tmp_path / "absent.md")]) == 1
+    assert "body file does not exist" in capsys.readouterr().out
+
+
+def test_a_relative_path_escaping_the_tree_does_not_resolve(tree):
+    assert not check_prose.resolves("../../etc/passwd", str(tree), near=".")
+    assert problems_for("see `../../outside-tree.py`", tree) == ["path does not exist in this tree"]
+
+
+def test_a_relative_path_within_the_tree_still_resolves(tree):
+    assert check_prose.resolves("../evaluator/stats.py", str(tree), near="notes")
+
+
+def test_a_diff_line_looking_like_a_header_does_not_hijack_the_path(tmp_path, capsys):
+    root, git = _git_repo(tmp_path)
+    (root / "a.md").write_text(f"++ b/fake/file.py\n{UNLISTED_REPO}\n")
+    git("add", "-A")
+    git("commit", "-qm", "add a")
+    assert _run_diff_mode(root) == 1
+    out = capsys.readouterr().out
+    assert "a.md (added line)" in out
+    assert "fake/file.py" not in out

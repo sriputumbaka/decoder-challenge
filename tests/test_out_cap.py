@@ -416,7 +416,7 @@ def test_timing_refuses_an_out_error_as_the_evaluator_does(tmp_path, monkeypatch
     (tmp_path / "t-z.dem").write_text("")
     monkeypatch.setattr(timing.common, "TASKS", tmp_path)
     monkeypatch.setattr(timing.common, "suite", lambda: {"worker": {"memory_mb": 1, "cpus": 1, "pids": 1}})
-    monkeypatch.setattr(timing, "sample", lambda t, shots: (1, np.zeros((1, 1), np.uint8),
+    monkeypatch.setattr(timing, "sample", lambda t, shots, chunk: (1, np.zeros((1, 1), np.uint8),
                                                            np.zeros((1, 1), np.uint8), 1))
 
     def fake_run(*, out, **kw):
