@@ -13,8 +13,8 @@ proposal and compared their failure rates.
 
 - **Ready for the next step:** erasure on the `[[49,1,7]]` surface code, and SI1000 noise on `[[30,4,6]]`.
 - **Useful for slower decoders only, so far:** biased noise on `[[48,4,7]]`.
-- **No answer yet:** erasure on qLDPC codes and the XZZX surface code. The noise was so low
-  that almost nothing failed.
+- **Works at a higher rate:** erasure on `[[30,4,6]]` at p = 0.01, tested after the first version of this note.
+- **No answer yet:** the XZZX surface code. The noise was so low that almost nothing failed.
 
 These are small local runs, not official results. Times are relative to serial BP+LSD-0, measured
 on a shared laptop, so they only suggest which time category a decoder fits. In v0.2, "1x" is for
@@ -66,12 +66,26 @@ in the X memory basis only, the one those errors affect:
 The pinned baseline clearly leads. The fast decoders cannot be told apart from BP+LSD-0 in 400 shots.
 That includes an even shorter search (`relay_n1_g035_sf`, 8.3%). So it is not known which should hold a first record at 1x.
 
-## Two runs that need more noise
+## Erasure on a qLDPC code
 
-- **Erasure on qLDPC codes** (`[[30,4,6]]` and `[[48,4,7]]`, p = 0.003): no decoder failed more than
-  once in 400 shots. Speed is not a problem, at 1 to 2 seconds per shot for BP+LSD-0. A quick look at
-  p = 0.01 on `[[30,4,6]]` gave 8 failures in 80 shots for BP+LSD-0 and 4 in 200 for fast Relay-BP.
-  That is the rate to test next.
+At p = 0.003 no decoder failed more than once in 400 shots, on `[[30,4,6]]` or `[[48,4,7]]`. So I ran
+`[[30,4,6]]` again at p = 0.01, 2,400 shots:
+
+| Decoder | Failures | Failure rate (95% interval) | Relative time |
+| --- | ---: | --- | ---: |
+| Relay-BP, fast (`relay_nconv1`) | 101 | 4.2% (3.5% to 5.1%) | 0.25 |
+| Relay-BP, faster (`relay_n1_g035_sf`) | 161 | 6.7% (5.8% to 7.8%) | 0.16 |
+| BP+LSD-0 | 242 | 10.1% (8.9% to 11.4%) | 1 |
+
+Every pair is clearly separated on the same shots, so `relay_nconv1` is a natural first record at 1x. With the laptop's
+times scaled to a GitHub runner, an improvement of about 6% should be detectable there. That is an estimate.
+Slower decoders, for the 10x category, have not been tried at this rate.
+
+Fast Relay-BP failed on 35 of the first 1,200 shots and 66 of the last 1,200. I found no repeated shots and
+no change of setup between them, so I take it for chance. The order of the decoders is the same in both halves.
+
+## A run that needs more noise
+
 - **The XZZX surface code** (distance 7, p = 0.003, bias 10 and 100): no decoder failed in 400 shots at
   either bias. A larger check with PyMatching suggests that p between 0.005 and 0.007 is about right.
 
@@ -79,5 +93,5 @@ That includes an even shorter search (`relay_n1_g035_sf`, 8.3%). So it is not kn
 
 1. Time the erasure and SI1000 tasks in the worker container on a GitHub runner. This sets how
    many shots an official run can decode, and so how small an improvement it can detect.
-2. Repeat the two empty runs at the higher rates above.
+2. Test slower decoders on the qLDPC erasure task, and repeat the XZZX runs at the higher rates above.
 3. Run more shots of the biased task before choosing its 1x record.
