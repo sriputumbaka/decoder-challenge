@@ -24,14 +24,15 @@ from test_cap_calibration import TIDS, FakeRunner, dets  # noqa: E402
 from test_evaluator import adjudicate, result  # noqa: E402
 from test_official import SHA, board, candidate, edit, prepare  # noqa: E402, F401  (board is a fixture)
 
-LIVE = json.loads((ROOT / "suite" / "suite.json").read_text())
+LIVE = json.loads((ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())  # v0.1, before any category
+LEADERS = ROOT / "tests" / "data" / "leaders-0.1.0.json"
 TASKS = list(LIVE["shots_per_basis"])
 T, FAST = TASKS[0], TASKS[0] + ".1x"
 ONLY = "qldpc-memory.104-30-8"  # ranked in the 1x category alone
 
 
 def suite(version="0.2.0"):
-    """The live suite under another version, with 1x budgets and one more task, ranked in 1x alone."""
+    """The v0.1 suite under another version, with 1x budgets and one more task, ranked in 1x alone."""
     s = json.loads(json.dumps(dict(LIVE, version=version)))
     s["tasks"] += [{"id": f"{ONLY}-{b.lower()}-p0.003", "track": "qldpc-memory", "code": "104-30-8", "basis": b,
                     "p": 0.003, "role": "scored", "time_categories": ["1x"]} for b in "XZ"]
@@ -126,6 +127,7 @@ def test_a_1x_job_fits_the_time_limit_of_a_hosted_job(shots):
 
 
 def test_a_task_command_refuses_a_category_the_suite_does_not_rank(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluate, "suite", lambda: LIVE)
     monkeypatch.setattr(evaluate, "check_manifest", lambda: None)
     with pytest.raises(SystemExit, match="does not rank this task in that time category"):
         evaluate.main(["task", "--submission", "x", "--decoder", "a:b", "--regime", "general", "--task", FAST,
@@ -227,7 +229,8 @@ def test_the_10x_level_does_not_depend_on_the_1x_tasks(tmp_path, v02):
     assert 0.01 / 9 < row["p"] < 0.01 / 4 and row["holm_rejects"]
 
 
-def test_under_0_1_the_envelope_has_none_of_this(tmp_path):
+def test_under_0_1_the_envelope_has_none_of_this(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluate, "suite", lambda: LIVE)
     write_both(tmp_path, T, (5.0, 5.0))
     env = adjudicate(tmp_path, "final", regime="general")
     assert env["family"] == TASKS and list(env["stage_a"]) == TASKS and "families" not in env
@@ -237,6 +240,7 @@ def test_under_0_1_the_envelope_has_none_of_this(tmp_path):
 def test_a_v0_1_result_rescored_under_0_2_keeps_its_family_and_verdict(tmp_path, monkeypatch):
     import argparse
 
+    monkeypatch.setattr(evaluate, "suite", lambda: LIVE)
     # 0.01 / 5 < p < 0.01 / 4: a record among four tasks, and not among the five of a later 10x family.
     write_both(tmp_path, T, (5.0, 5.0), wins=42, losses=19)
     old = adjudicate(tmp_path, "final", regime="general")
@@ -326,7 +330,7 @@ def test_a_category_without_a_budget_or_a_first_record_stops_prepare(tmp_path, r
     with pytest.raises(SystemExit, match="no shot budget or cap"):
         prepare(fast_candidate(tmp_path, ()), tmp_path)
     official.SUITE.write_text(json.dumps(suite()))
-    (ranked_02 / "leaders.json").write_text((ROOT / "board" / "leaders.json").read_text())
+    (ranked_02 / "leaders.json").write_text(LEADERS.read_text())
     with pytest.raises(SystemExit, match="no initial record"):
         prepare(fast_candidate(tmp_path, ()), tmp_path)
 
@@ -372,7 +376,7 @@ def test_the_same_decoder_is_a_duplicate_in_the_same_category_only():
 
 
 def test_the_format_check_ranks_what_the_evaluator_does(tmp_path):
-    assert fmt.ranked_tasks() == TASKS
+    assert fmt.ranked_tasks() == categories.ranked(json.loads((ROOT / "suite" / "suite.json").read_text()))
     (tmp_path / "suite").mkdir()
     (tmp_path / "suite" / "suite.json").write_text(json.dumps(suite()))
     assert fmt.ranked_tasks(str(tmp_path)) == categories.ranked(suite())
@@ -386,7 +390,7 @@ def site_02(tmp_path):
     (root / "suite").mkdir(parents=True)
     (root / "suite" / "suite.json").write_text(json.dumps(suite()))
     (root / "board" / "results").mkdir(parents=True)
-    shutil.copy(ROOT / "board" / "leaders.json", root / "board" / "leaders.json")
+    shutil.copy(LEADERS, root / "board" / "leaders.json")
     doc = json.loads((root / "board" / "leaders.json").read_text())
     for t in [*TASKS, ONLY]:
         doc["leaders"][f"{t}.1x|initial"] = {"id": "baseline-bplsd0", "submission": "baselines", "decoder": "baselines:bplsd"}
@@ -428,10 +432,12 @@ def test_the_time_chart_shows_an_entry_once_and_names_both_records(site_02):
 def test_the_detectable_reduction_uses_the_level_of_the_tasks_own_category(site_02):
     b = site_data.load_board(site_02)
     assert site_limits.alpha_a(b, T) == 0.01 / 4 and site_limits.alpha_a(b, FAST) == 0.01 / 5
-    assert site_limits.alpha_a(site_data.load_board(ROOT), T) == site_limits.ALPHA_A
+    (site_02 / "suite" / "suite.json").write_text(json.dumps(LIVE))
+    assert site_limits.alpha_a(site_data.load_board(site_02), T) == site_limits.ALPHA_A
 
 
-def test_the_board_of_v0_1_says_nothing_of_categories():
-    b = site_data.load_board(ROOT)
+def test_the_board_of_v0_1_says_nothing_of_categories(site_02):
+    (site_02 / "suite" / "suite.json").write_text(json.dumps(LIVE))
+    b = site_data.load_board(site_02)
     page = site_pages.task_page(b, T)
     assert list(b["tasks"]) == TASKS and "Time category" not in page and "within 1x" not in page

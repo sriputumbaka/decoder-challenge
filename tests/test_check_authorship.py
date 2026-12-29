@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_authorship.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder envelopes and modules as fixtures; maintainers are decoder-challenge's CODEOWNERS; the committed-baselines case dropped (none are committed as submissions);
 #     upstream's notes/<id>.md binding cases adapted (a note arrives in its own pull request, so every touched note is bound)
 """Tests for check_authorship.py.

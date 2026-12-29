@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_submissions_format.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: checks a whole decoder submission directory: the envelope's schema, form and decoder rules, its modules and its weights; circuit.txt rule dropped; track_id "all" for an entry on several tracks; challenge_version follows suite/suite.json, and an entry that has its official result keeps an earlier one
 """Check each submission a pull request adds: its envelope, its modules and its weights.
 

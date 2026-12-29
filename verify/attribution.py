@@ -1,7 +1,7 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/attribution.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
-#   adapted: header only
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
+#   adapted: ported DEPENDABOT constant (4d2c945)
 """Shared attribution rules for submissions: who authored an entry and what model helped.
 
 The top-level ``authors`` array of submission.json names the people responsible
@@ -23,6 +23,10 @@ import re
 # A GitHub login: 1-39 characters of letters, digits and single hyphens, not
 # starting or ending with a hyphen.
 HANDLE = re.compile(r"^@([A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})$")
+
+# The login GitHub reports for a Dependabot pull request. It is not a handle, so
+# no entry can list it as an author; it only names who opened the pull request.
+DEPENDABOT = "dependabot[bot]"
 MODEL_MAX_LENGTH = 80
 HARNESS_MAX_LENGTH = 120
 

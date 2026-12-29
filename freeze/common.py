@@ -47,11 +47,14 @@ def task_pair(name):
 
 
 def ranked_task_names():
-    """Scored and reference tasks without their basis, in suite order."""
+    """The scored and reference tasks that freeze/params.json has a plan for, without their basis, in suite order.
+
+    Those are v0.1's. The tasks v0.2 added were measured by scout.py, with configurations of their own."""
+    planned = json.loads((ROOT / "freeze" / "params.json").read_text())["main"]["chunks"]
     seen = []
     for t in suite()["tasks"]:
         name = t["id"].rsplit("-", 2)[0]
-        if t["role"] in ("scored", "reference") and name not in seen:
+        if t["role"] in ("scored", "reference") and name in planned and name not in seen:
             seen.append(name)
     return seen
 

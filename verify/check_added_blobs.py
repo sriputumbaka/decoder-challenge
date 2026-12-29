@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_added_blobs.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: per-name caps for a submission's submission.json, .py modules and weights; .npz and .safetensors weights in a submission directory are the one binary exception;
 #     upstream's 32 KiB cap on notes/ and fieldnotes/ not ported (both are trusted paths here)
 """Refuse the blobs a pull request must not add: any binary or archive, and any file over a size cap.

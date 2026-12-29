@@ -439,6 +439,8 @@ def test_reported_only_tasks_are_on_the_entry_page_and_apart_in_the_json(tmp_pat
         "drift.72": result("drift.72", {"dnf": False, "pooled": pooled(30, 600)}, mismatched=True, paired={"wins": 13, "losses": 3}),
         "erasure.49": result("erasure.49", {"dnf": True, "error": "timed out <b>"}),
         "lost.1": {"missing": "its job left no result"}}})
+    slow = {"slow.1": result("slow.1", {"dnf": True, "error": "timed out", "timed_out": True})}
+    add_entry(root, "slow", {QL: task_result(QL, pooled(30))}, extra_env={"reported": slow})
     add_entry(root, "old", {QL: task_result(QL, pooled(30))})
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, "entries/gen.html")
@@ -446,10 +448,12 @@ def test_reported_only_tasks_are_on_the_entry_page_and_apart_in_the_json(tmp_pat
     assert "drift &lt;i&gt; <b>Mismatched model.</b>" in page and "sampled from another circuit" in page
     assert "5.00% (30 / 600)" in page and "baseline-bplsd0: 6.67% (40 / 600)" in page and "13 / 3" in page
     assert "DNF: timed out &lt;b&gt;" in page and "No result: its job left no result" in page
+    note = "Some decoders cannot read every task's error model"
+    assert note in page and note not in read(tmp_path, "entries/slow.html")
     assert "Reported-only" not in read(tmp_path, "entries/old.html") and "drift.72" not in read(tmp_path, "index.html")
     data = json.loads(read(tmp_path, "leaderboard.json"))
     assert {r["task"] for r in data["entries"]} == {QL} and "drift.72" not in read(tmp_path, "leaderboard.csv")
-    rows = {r["task"]: r for r in data["reported_only"]}
+    rows = {r["task"]: r for r in data["reported_only"] if r["submission_id"] == "gen"}
     assert set(rows) == {"drift.72", "erasure.49", "lost.1"} and not any(r["ranked"] for r in rows.values())
     assert rows["drift.72"]["entry"]["failures"] == 30 and rows["drift.72"]["mismatched"] and rows["erasure.49"]["entry"]["dnf"]
     assert rows["lost.1"]["missing"]
@@ -744,14 +748,14 @@ NO_RESULT = "no valid official result on the board yet"
 
 def test_a_task_table_puts_the_initial_baseline_above_entries_with_a_lower_lfr(tmp_path):
     root = tree(tmp_path)
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     add_baseline(root, "baseline-bplsd0", QL, 40)
     add_entry(root, "lucky", {QL: task_result(QL, pooled(30))})
     # A draft significant record replaces no leader, so it is not among the records.
     add_entry(root, "draftrec", {QL: task_result(QL, pooled(35))}, record=[QL], extra_env={"label": "draft"})
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, f"tasks/{QL}.html")
-    assert board_rows(page) == ["baseline-relaybp", "|", "lucky", "draftrec", "baseline-bplsd0"]
+    assert board_rows(page) == ["baseline-relaybp-v02", "|", "lucky", "draftrec", "baseline-bplsd0"]
     assert page.count("<b>Not ranked.</b>") == 1 and NO_RESULT not in page
     # The card's best LFR is still the lowest one, not the first row's.
     assert "<dd>1.50%<br>by <a href='entries/lucky.html'>lucky</a>, not a record</dd>" in task_card(tmp_path, QL)
@@ -776,7 +780,7 @@ def test_a_task_table_whose_leader_has_no_valid_result_says_so_and_ranks_no_row(
     page = read(tmp_path, f"tasks/{SURF}.html")
     assert board_rows(page) == ["|", "e1"] and NO_RESULT in page
     # A leader whose own result did not finish has no row either.
-    add_entry(root, "baseline-ebpmatching", {SURF: task_result(SURF, pooled(12), dnf=True)})
+    add_entry(root, "baseline-ebpmatching-v02", {SURF: task_result(SURF, pooled(12), dnf=True)})
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, f"tasks/{SURF}.html")
     assert board_rows(page) == ["|", "e1"] and NO_RESULT in page
@@ -784,10 +788,10 @@ def test_a_task_table_whose_leader_has_no_valid_result_says_so_and_ranks_no_row(
 
 def test_a_lone_reigning_record_needs_no_divider(tmp_path):
     root = tree(tmp_path)
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, f"tasks/{QL}.html")
-    assert board_rows(page) == ["baseline-relaybp"] and "Not ranked." not in page
+    assert board_rows(page) == ["baseline-relaybp-v02"] and "Not ranked." not in page
 
 
 def freeze_tree(tmp_path):
@@ -800,7 +804,8 @@ def freeze_tree(tmp_path):
 
 def test_the_freeze_runs_shot_counts():
     board = site_data.load_board(ROOT)
-    assert {t: site_data.freeze_shots(board, t) for t in board["tasks"]} == {
+    # v0.2's own tasks were in no freeze run.
+    assert {t: n for t in board["tasks"] if (n := site_data.freeze_shots(board, t))} == {
         QL: 16_000, "qldpc-memory.56-6-7": 16_000, "qldpc-memory.48-4-7": 16_000, SURF: 1_320_000}
     assert "failures in 1,320,000 on the surface task" in board["main_run"]["_comment"]
     # The rates the file rounds are those of the counts its comment gives.
@@ -815,7 +820,7 @@ def test_the_freeze_runs_shot_counts():
 
 
 @pytest.mark.parametrize("task, sid, freeze_lfr, freeze_shots", [
-    (QL, "baseline-relaybp", 0.0221, 16_000), (SURF, "baseline-ebpmatching", 0.0035, 1_320_000)])
+    (QL, "baseline-relaybp-v02", 0.0221, 16_000), (SURF, "baseline-ebpmatching-v02", 0.0035, 1_320_000)])
 def test_an_initial_leaders_draft_rate_comes_from_whichever_run_has_more_shots(tmp_path, task, sid, freeze_lfr,
                                                                                freeze_shots):
     root = freeze_tree(tmp_path)
@@ -872,8 +877,8 @@ def task_card(tmp_path, task):
 
 def test_a_best_lfr_that_is_not_the_leaders_names_its_entry_and_says_why(tmp_path):
     root = tree(tmp_path)
-    add_baseline(root, "baseline-relaybp", QL, 44)
-    add_baseline(root, "baseline-ebpmatching", SURF, 12)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
+    add_baseline(root, "baseline-ebpmatching-v02", SURF, 12)
     build.build(tmp_path / "out", root=root)
     # The leader's own rate is the best one: nothing to explain.
     assert "<dt>Best LFR on the board</dt><dd>2.20%</dd>" in task_card(tmp_path, QL)
@@ -923,14 +928,15 @@ def test_the_detection_table_in_the_rules_matches_the_suite_and_the_confirm_runs
     best = json.loads((ROOT / "freeze" / "main_run.json").read_text())["best_baseline"]
     rows = re.findall(r"^\| `([\w.-]+)` \| ([\d,]+) \| [^|]+ \| ([\d.]+)% \| ([\d,]+) \| ([\d.]+)% \| ([\d.]+)% \| [\d.]+ \|$",
                       (ROOT / "RULES.md").read_text(), re.M)
-    assert [r[0] for r in rows] == list(suite["shots_per_basis"])
+    assert [r[0] for r in rows] == list(best)
+    level = site_limits.alpha_a(site_data.load_board(ROOT), QL)
     for task, shots, lfr, failures, near, far in rows:
         assert int(shots.replace(",", "")) == suite["shots_per_basis"][task]
         assert float(lfr) == pytest.approx(100 * best[task]["lfr"])
         expected = 2 * suite["shots_per_basis"][task] * suite["shards"] * best[task]["lfr"]
         assert int(failures.replace(",", "")) == round(expected)
         for shown, r in ((near, 0.3), (far, 1.0)):
-            assert float(shown) == pytest.approx(100 * site_limits.mde(expected, r), abs=0.0501)
+            assert float(shown) == pytest.approx(100 * site_limits.mde(expected, r, level), abs=0.0501)
 
 
 def test_the_chance_of_a_record_never_exceeds_one():
@@ -959,7 +965,7 @@ def test_cards_and_task_pages_show_the_improvement_the_budget_can_detect(tmp_pat
     (root / "suite" / "suite.json").write_text(json.dumps(suite))
     build.build(tmp_path / "out", root=root)
     assert "<dd>none for a decoder that fails much like" in card(read(tmp_path, "index.html"), small)
-    suite["shots_per_basis"][small] = 3_018  # 41 expected failures, where a normal approximation finds none
+    suite["shots_per_basis"][small] = 3_400  # 46 expected failures, where a normal approximation finds none
     (root / "suite" / "suite.json").write_text(json.dumps(suite))
     build.build(tmp_path / "out", root=root)
     assert "<dd>29% for a decoder that fails much like" in card(read(tmp_path, "index.html"), small)
@@ -1022,7 +1028,7 @@ def test_every_track_has_a_title(tmp_path):
     assert set(site_data.TRACK_TITLES) == set(site_data.TRACKS)
     build.build(tmp_path / "out", root=tree(tmp_path))
     assert "<h2>qLDPC memory</h2>" in read(tmp_path, "index.html")
-    assert "Color-code memory" not in read(tmp_path, "index.html")  # no task before suite version 0.2 (issue #278)
+    assert "<h2>Color-code memory</h2>" in read(tmp_path, "index.html")  # from suite version 0.2 (issue #278)
     assert "<dd>qLDPC memory (<code>qldpc-memory</code>)</dd>" in read(tmp_path, f"tasks/{QL}.html")
 
 
@@ -1115,7 +1121,7 @@ def test_a_frozen_board_shows_the_leaders_freeze_rate_until_it_has_an_official_r
     assert set(_line_ys(svg)) == {_base_y(svg, "Relay-BP (freeze run)")}
     assert "starts at the initial reigning record, Relay-BP (baseline)," in page
     # Its own result takes over.
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     home, page = pages()
     assert "confirm run" not in home + page and "freeze run" not in charts(page)[0] and NO_RESULT not in page
 
@@ -1303,7 +1309,7 @@ def charts(html_text):
 def test_task_pages_chart_the_reigning_record_per_regime_with_records_and_baseline_lines(tmp_path):
     root = tree(tmp_path)
     add_baseline(root, "baseline-bplsd0", QL, 40)
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     add_entry(root, "a1", {QL: task_result(QL, pooled(42))})
     add_entry(root, "a2", {QL: task_result(QL, pooled(30))}, record=(QL,))
     add_entry(root, "a3", {QL: task_result(QL, pooled(35))})
@@ -1351,7 +1357,7 @@ def _dot_y(svg, sid):
 
 def test_a_draft_significant_record_does_not_move_the_line(tmp_path):
     root = tree(tmp_path)
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     add_entry(root, "draftrec", {QL: task_result(QL, pooled(30))}, record=[QL], extra_env={"label": "draft"})
     build.build(tmp_path / "out", root=root)
     [svg] = charts(read(tmp_path, f"tasks/{QL}.html"))
@@ -1384,7 +1390,7 @@ def test_the_line_when_the_initial_leader_has_no_board_result(tmp_path):
 
 def test_an_initial_baseline_is_not_said_to_have_beaten_the_instance_specific_leader(tmp_path):
     root = tree(tmp_path)
-    add_baseline(root, "baseline-relaybp", QL, 44)
+    add_baseline(root, "baseline-relaybp-v02", QL, 44)
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, f"tasks/{QL}.html")
     assert page.count("the best pinned baseline, provisional until freeze") == 1
@@ -1752,8 +1758,25 @@ def test_the_preview_card_is_a_1200_by_630_png(tmp_path):
     png = (tmp_path / "out" / "og-image.png").read_bytes()
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (1200, 630)
     assert len(png) < 1_000_000
-    with pytest.raises(ValueError, match="no glyph"):
-        site_og_image._text(site_og_image._background(), "é", 0, 0, 9, 9, 1, (0, 0, 0))
+    assert site_og_image.og_image_png.__wrapped__() == png  # the same bytes in every build
+    with pytest.raises(ValueError, match="not supported"):
+        site_og_image._contours("M0 0C1 1 2 2 3 3Z")
+
+
+def test_the_preview_card_fills_shapes_exactly_and_by_the_nonzero_rule():
+    def pixels(contours):
+        rows = [bytearray(bytes(site_og_image.WHITE) * site_og_image.WIDTH) for _ in range(site_og_image.HEIGHT)]
+        site_og_image._fill(rows, contours, (0, 0, 0))
+        return lambda x, y: rows[y][3 * x]
+
+    def square(a, b, turn=1):
+        return [(a, a), (b, a), (b, b), (a, b)][::turn]
+
+    at = pixels([square(2, 10), square(4, 8, -1)])  # turned the other way, the inner square is a hole
+    assert (at(1, 5), at(2, 5), at(3, 5), at(5, 5), at(9, 9), at(10, 5)) == (255, 0, 0, 255, 0, 255)
+    at = pixels([square(2, 10), square(4, 8)])  # turned the same way, it is an overlap and stays filled
+    assert at(5, 5) == 0
+    assert pixels([square(2.5, 10)])(2, 5) in (127, 128)  # half a pixel is half covered
 
 
 def test_no_page_asks_another_server_for_fonts_and_a_plain_build_needs_no_network(tmp_path, monkeypatch):
@@ -1935,6 +1958,22 @@ def test_the_styles_that_keep_text_inside_its_box():
     # The shared look gives code a light background, which would hide the hero's light text.
     hero = css_rule(wide, "header.hero code")
     assert "color:inherit" in hero and "background:rgba(255,255,255,.14)" in hero
+
+
+def test_the_logo_is_valid_svg_and_drawn_once():
+    root = ET.fromstring(site_assets.FAVICON)
+    lit = [e for e in root.iter("{http://www.w3.org/2000/svg}g") if e.get("fill") == site_assets.HILITE]
+    assert [(int(c.get("cx")), int(c.get("cy"))) for g in lit for c in g] == list(site_assets.MARK_EVENTS)
+    # The path joins the two events, and every point of the 3 x 3 grid is on it, an event or a quiet check.
+    assert (site_assets.MARK_PATH[0], site_assets.MARK_PATH[-1]) == site_assets.MARK_EVENTS
+    assert {*site_assets.MARK_PATH, *site_assets.MARK_QUIET} == {(x, y) for x in (16, 32, 48) for y in (16, 32, 48)}
+
+
+def test_the_desktop_table_styles_are_written_once():
+    css = site_assets.CSS + site_assets.BOARD_CSS
+    wide = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}", "", css)
+    for selector in ("table.board", "table.board th", "table.board td.num"):
+        assert len(re.findall(r"(?:^|[}\n])" + re.escape(selector) + r"\{", wide)) == 1, selector
 
 
 def test_every_class_in_the_stylesheet_is_used_by_the_site():
@@ -2215,3 +2254,15 @@ def test_a_term_is_linked_once_and_never_inside_a_tag_a_link_or_code():
         "<a href='#shot' title='shot'>shot</a> <code>shot</code> a <a class=term href='../glossary.html#shot'>"
         "<abbr title='it&#x27;s one'>shot</abbr></a>, a shot, <a class=term href='../glossary.html#lfr'>"
         "<abbr title='a rate'>LFR</abbr></a> &lt;b&gt; DNF")
+
+
+def test_resolve_ref_matches_multi_word_surnames():
+    import site_refs
+    refs = [
+        {"key": "vdb2023", "author": "van den Berg, Ewout and Temme, Kristan"},
+        {"key": "vdb2024", "author": "Ewout van den Berg and Kristan Temme"},
+    ]
+    assert site_refs.resolve_ref("van den Berg, Temme", refs) == "vdb2023"
+    assert site_refs.resolve_ref("van den Berg", [refs[1]]) == "vdb2024"
+    assert site_refs.resolve_ref("van", refs) is None
+    assert site_refs.resolve_ref("van den Berg, Other", refs) is None

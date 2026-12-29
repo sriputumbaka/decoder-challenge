@@ -38,7 +38,9 @@ def test_the_config_is_consistent():
     assert len(set(common.SEED_RANGES.values())) == len(common.SEED_RANGES)
     # The stages' chunks never overlap, so a rate chosen from the pilot is scouted on fresh shots.
     assert c["pilot"]["chunks"] <= scout.FIRST_CHUNK["scout"]
-    suite_ids = {t["id"].rsplit("-", 2)[0] for t in common.suite()["tasks"]}
+    # The codes scouted for v0.2 were not in v0.1. Four of them are tasks now.
+    first = json.loads((ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())["tasks"]
+    suite_ids = {t["id"].rsplit("-", 2)[0] for t in first}
     assert not suite_ids & {f"qldpc-memory.{x}" for x in c["codes"]}
     for name in c["decoders"]:
         assert scout.decoder(name) is not None
@@ -104,14 +106,17 @@ def ranked(monkeypatch):
     scout.CONFIG.update(default)
 
 
-def test_the_ranked_config_runs_the_next_versions_tasks(ranked):
-    """The rates, codes and redundancy are suite/next.json's, so what is tuned is what will be ranked."""
+def test_the_ranked_config_ran_the_tasks_of_v0_2(ranked):
+    """The rates, codes and redundancy are the suite's, so what was tuned is what is ranked. [[90,4,9]] is
+    the exception: it was tuned at p = 0.004 and is ranked at 0.0045, where its record was timed again (issue #285)."""
     # The color code is tuned from its own config (issue #181), so only this config's codes are compared.
-    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "next.json").read_text())["tasks"]
+    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "suite.json").read_text())["tasks"]
              if t["code"] in ranked["codes"]}
     assert len(tasks) == 2 * len(ranked["codes"])
     for stage in ("scout", "timing"):
         cells = {(j["code"], j["p"]) for j in scout.plan(stage)}
+        assert ("90-4-9", 0.004) in cells
+        cells = cells - {("90-4-9", 0.004)} | {("90-4-9", 0.0045)}
         assert cells == {(t["code"], t["p"]) for t in tasks.values()}
         for code, p in cells:
             for basis in "XZ":
@@ -182,17 +187,18 @@ def test_the_v01_config_times_the_proposed_1x_records_on_the_tasks_of_the_suite(
     ranked.clear()
     ranked.update(json.loads(path.read_text()))
     pinned = json.loads((ROOT / "suite" / "tasks" / "MANIFEST.json").read_text())["tasks"]
-    proposed = json.loads((ROOT / "suite" / "next.json").read_text())["baselines"]
+    first = json.loads((ROOT / "board" / "leaders.json").read_text())["leaders"]
     assert not any(scout.plan(s) for s in scout.FIRST_CHUNK)
     cells = {(j["code"], j["p"]) for j in scout.plan("timing")}
-    assert {c for c, _ in cells} == {t["code"] for t in common.suite()["tasks"]
+    assert {c for c, _ in cells} == {t["code"] for t in json.loads(
+        (ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())["tasks"]
                                      if t["role"] == "scored" and t["track"] == "qldpc-memory"}
     for code, p in cells:
         for basis in "XZ":
             t = scout.task(code, basis, p)
             assert t["redundancy"] == pinned[t["id"]]["emlint"]["context"]["expected_redundancy"]
         timed = {scout.resolve(n)[0] for n in scout.names("timing", code)}
-        assert {"bplsd", "relay_nconv5", proposed[f"qldpc-memory.{code}.1x"]} <= timed
+        assert {"bplsd", "relay_nconv5", first[f"qldpc-memory.{code}.1x|initial"]["decoder"].split(":")[1]} <= timed
     # Two names of one setting: the tuning's results on relay_n5_g035_bb are relay_nconv5's.
     assert baselines.RELAY_GRID["relay_n5_g035_bb"] == dict(baselines.RELAY, stop_nconv=5)
 

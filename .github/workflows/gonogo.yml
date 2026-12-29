@@ -22,21 +22,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2   # a pull request's merge commit and its base, for the next step
+      - name: see whether container inputs changed
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ]; then
+            git rev-parse --quiet --verify HEAD^2 > /dev/null
+            if git diff --quiet HEAD^1 HEAD -- container runner hostile suite .github/workflows/gonogo.yml; then
+              run=false
+              echo "Nothing in container/, runner/, hostile/, suite/ or gonogo.yml changed: skipping go/no-go."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.scope.outputs.run == 'true'
         with:
           enable-cache: false
       - name: host environment for the harness
+        if: steps.scope.outputs.run == 'true'
         run: |
           uv venv --python 3.12 .venv
           uv pip install --python .venv/bin/python --require-hashes -r container/requirements.txt
       - name: docker version
+        if: steps.scope.outputs.run == 'true'
         run: docker version --format '{{.Server.Version}}'
       - name: build the worker image
+        if: steps.scope.outputs.run == 'true'
         run: docker build -t decoder-challenge-worker:local -f container/Dockerfile .
       - name: run the go/no-go check
+        if: steps.scope.outputs.run == 'true'
         run: .venv/bin/python runner/gonogo.py --report gonogo-report.json --seed-canary 987654321
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         with:
           name: gonogo-report
           path: gonogo-report.json

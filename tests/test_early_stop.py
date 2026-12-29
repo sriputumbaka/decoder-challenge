@@ -310,8 +310,21 @@ def test_a_deliberate_rerun_of_a_stopped_claim_counts_like_any_other(tmp_path, b
     for n in range(2, 7):
         rows = _publish(tmp_path, board, prepare(c, tmp_path, "--rerun"), stopped_env([T], [T]), f"{RUN}{n}")
         assert early_stop.attempts_used(rows, "@alice", T, "0.2.0") == max(0, n - 3)
+        assert site_data.attempts_used(rows, plan["submission_id"], ["@alice"], T, "0.2.0") == max(0, n - 3)
     with pytest.raises(SystemExit, match="all 3"):
         prepare(c, tmp_path, "--rerun")
+
+
+def test_board_counts_up_to_an_entrys_last_row():
+    rows = [
+        row("full", sid="entry-a"),
+        row("full", sid="entry-b"),
+        row("full", sid="entry-a"),
+        row("full", sid="entry-c"),
+    ]
+    assert site_data.attempts_used(rows, "entry-a", ["@alice"], T, "0.2.0") == 3
+    assert site_data.attempts_used(rows, "entry-b", ["@alice"], T, "0.2.0") == 2
+    assert site_data.attempts_used(rows, "entry-c", ["@alice"], T, "0.2.0") == 4
 
 
 def test_before_0_2_every_claim_uses_an_attempt(tmp_path, board):  # noqa: F811

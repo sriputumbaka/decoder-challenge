@@ -24,7 +24,7 @@ import site_og_image  # noqa: E402
 import site_pages  # noqa: E402
 import site_refs  # noqa: E402
 from site_data import ROOT, load_board  # noqa: E402
-from site_render import OG_IMAGE_PATH, SITE_URL  # noqa: E402
+from site_render import OG_IMAGE_PATH  # noqa: E402
 
 
 def write(out, rel, text, pages):
@@ -46,7 +46,7 @@ def build(out, root=ROOT, rescore=None, fonts=False):
     if fonts:
         site_fonts.write_fonts(out)
     write(out, "style.css", (site_fonts.font_css() if fonts else "") + site_assets.CSS + site_assets.BOARD_CSS, pages)
-    (out / OG_IMAGE_PATH).write_bytes(site_og_image.og_image_png(SITE_URL))
+    (out / OG_IMAGE_PATH).write_bytes(site_og_image.og_image_png())
     write(out, "favicon.svg", site_assets.FAVICON, pages)
     write(out, "index.html", site_pages.home_page(board), pages)
     write(out, "rules.html", site_pages.rules_page(board), pages)

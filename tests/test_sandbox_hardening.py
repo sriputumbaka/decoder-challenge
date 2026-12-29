@@ -69,7 +69,7 @@ def test_tmp_names_its_options_from_v0_2(tmp_path, monkeypatch, version, options
     monkeypatch.setattr(evaluate, "suite", lambda: {**SUITE, "version": version})
     limits = evaluate.Runner("img", tmp_path).limits
     a = sandbox.docker_args(decoder="m:d", submission=tmp_path, inputs=tmp_path, out_volume="v", name="n", **limits)
-    assert a[a.index("--tmpfs") + 1] == "/tmp:rw,size=64m,mode=1777" + options
+    assert a[a.index("--tmpfs") + 1] == f"/tmp:rw,size={256 if options else 64}m,mode=1777" + options
     assert ("tmp_options" in limits) is bool(options)
 
 

@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: site/site_charts.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: the reigning record of a task's pooled LFR on a log axis, one chart per regime: the line starts at the
 #     initial reigning record and steps only at non-draft significant records, every entry is a dot, and each pinned
 #     baseline's LFR is a dashed reference line with labels kept apart; a zero LFR sits on the axis floor; round-rate ticks

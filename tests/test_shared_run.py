@@ -147,7 +147,10 @@ def world(tmp_path, board, monkeypatch):  # noqa: F811
         bad = 40 + len(entry["id"])
         preds = {t.split("-")[-2]: (dets[t][:, :1] > 127) ^ (dets[t][:, 1:2] < bad) for t in tids}
         return {"status": "exited", "preds": preds, "error": None, "wall_seconds": 10.0, "peak_memory_bytes": 1}
-    for name, value in {"suite": lambda: s, "check_manifest": lambda: None, "evaluator_commit": lambda: COMMIT,
+    def leader_for(task, regime):  # from the records the plan reads, as in a run, where both read one checkout
+        entry = json.loads((board / "leaders.json").read_text())["leaders"][f"{task}|initial"]
+        return {"submission": str(ROOT / entry["submission"]), "decoder": entry["decoder"], "id": entry["id"]}
+    for name, value in {"leader_for": leader_for, "suite": lambda: s, "check_manifest": lambda: None, "evaluator_commit": lambda: COMMIT,
                         "environment": lambda image: dict(env), "sample": sample, "decode_entry": decode,
                         "calibrate_cap": lambda *a: (1000.0, {"wall_seconds": 1.0}),
                         "time_single_shots": lambda *a: {}, "model_text": lambda tid: "error(0.1) D0 L0\n",

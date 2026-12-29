@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_submissions_format.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: rewritten for decoder submissions: canonical envelope form plus the schema, decoder, task, artifact and weights rules
 """The submission format check: a decoder submission's envelope, modules and weights."""
 
@@ -22,9 +22,9 @@ def envelope(module=MODULE, **changes):
     env = {
         "schema_version": "0.1.0",
         "challenge_id": "qec.decoder",
-        "challenge_version": "0.1.0-draft",
+        "challenge_version": "0.2.0",
         "track_id": "qldpc-memory",
-        "task_ids": ["qldpc-memory.72-12-6@0.1.0-draft", "qldpc-memory.48-4-7@0.1.0-draft"],
+        "task_ids": ["qldpc-memory.72-12-6@0.2.0", "qldpc-memory.48-4-7@0.2.0"],
         "submission_id": "alice-bp",
         "authors": ["@alice"],
         "training_regime": "general",
@@ -50,8 +50,9 @@ def problems(tmp_path, **kw):
 
 
 def test_the_ranked_tasks_come_from_the_suite():
-    assert F.ranked_tasks() == ["qldpc-memory.72-12-6", "qldpc-memory.56-6-7", "qldpc-memory.48-4-7",
-                                "surface-memory.49-1-7"]
+    ranked = F.ranked_tasks()
+    assert ranked[:4] == ["qldpc-memory.72-12-6", "qldpc-memory.56-6-7", "qldpc-memory.48-4-7", "surface-memory.49-1-7"]
+    assert len(ranked) == 16 and "qldpc-memory.90-4-9.1x" in ranked and "qldpc-memory.90-4-9" not in ranked
 
 
 def test_a_good_submission_passes(tmp_path):
@@ -74,15 +75,15 @@ def test_a_good_submission_with_claims_passes_through_main(tmp_path, capsys):
 
 @pytest.mark.parametrize("changes, needle", [
     ({"challenge_id": "ft.block-synthesis"}, "challenge_id must be 'qec.decoder'"),
-    ({"challenge_version": "0.2.0", "task_ids": ["qldpc-memory.72-12-6@0.2.0"]}, "must start with '0.1.'"),
+    ({"challenge_version": "0.1.0", "task_ids": ["qldpc-memory.72-12-6@0.1.0"]}, "must start with '0.2.'"),
     ({"training_regime": "tuned"}, "$.training_regime must be one of"),
     ({"track_id": "toric-memory"}, "track_id must be one of"),
     ({"track_id": "color-memory"}, "is not on track 'color-memory'"),
     ({"submission_id": "bob-bp"}, "must equal the directory name"),
-    ({"task_ids": ["qldpc-memory.72-12-6@0.1.1"]}, "must end with @0.1.0-draft"),
-    ({"task_ids": ["qldpc-memory.25-1-5@0.1.0-draft"]}, "is not a ranked task"),
-    ({"task_ids": ["surface-memory.49-1-7@0.1.0-draft"]}, "is not on track 'qldpc-memory'"),
-    ({"task_ids": ["qldpc-memory.72-12-6@0.1.0-draft"] * 2}, "is listed twice"),
+    ({"task_ids": ["qldpc-memory.72-12-6@0.1.1"]}, "must end with @0.2.0"),
+    ({"task_ids": ["qldpc-memory.25-1-5@0.2.0"]}, "is not a ranked task"),
+    ({"task_ids": ["surface-memory.49-1-7@0.2.0"]}, "is not on track 'qldpc-memory'"),
+    ({"task_ids": ["qldpc-memory.72-12-6@0.2.0"] * 2}, "is listed twice"),
     ({"claims": ["qldpc-memory.56-6-7"]}, "is not one of the tasks in task_ids"),
     ({"claims": []}, "claims must be a non-empty list"),
     ({"decoder": "decoder.MyDecoder"}, "must be \"module:attribute\""),
@@ -92,7 +93,7 @@ def test_a_good_submission_with_claims_passes_through_main(tmp_path, capsys):
     ({"artifact": {"kind": "k", "path": "helpers.py", "sha256": "0" * 64}}, "artifact.path must be 'decoder.py'"),
     ({"artifact": {"kind": "k", "path": "decoder.py", "sha256": "0" * 64}}, "artifact.sha256 is not the SHA-256"),
     ({"artifact": {"kind": "k", "path": "decoder.py", "sha256": "0" * 64, "oci_image": "x"}},
-     "$.artifact.oci_image is not allowed"),
+     "artifact.oci_image is not allowed"),
 ])
 def test_decoder_rules_are_enforced(tmp_path, changes, needle):
     found = problems(tmp_path, env=envelope(**changes))
@@ -195,12 +196,12 @@ def test_the_diff_mode_checks_only_the_added_submission(tmp_path, capsys):
 
 
 def test_an_entry_on_both_tracks_uses_track_id_all(tmp_path):
-    both = ["qldpc-memory.72-12-6@0.1.0-draft", "surface-memory.49-1-7@0.1.0-draft"]
+    both = ["qldpc-memory.72-12-6@0.2.0", "surface-memory.49-1-7@0.2.0"]
     assert problems(tmp_path, env=envelope(track_id="all", task_ids=both)) == []
 
 
 def test_a_single_track_still_refuses_a_task_on_the_other(tmp_path):
-    both = ["qldpc-memory.72-12-6@0.1.0-draft", "surface-memory.49-1-7@0.1.0-draft"]
+    both = ["qldpc-memory.72-12-6@0.2.0", "surface-memory.49-1-7@0.2.0"]
     assert any("is not on track" in p for p in problems(tmp_path, env=envelope(task_ids=both)))
 
 
@@ -225,19 +226,22 @@ def test_the_generated_baselines_pass(tmp_path, monkeypatch):
     for d in ("suite", "baselines"):
         shutil.copytree(root / d, tmp_path / d, ignore=shutil.ignore_patterns("tasks", "__pycache__"))
     suite = json.loads((tmp_path / "suite" / "suite.json").read_text())
-    suite["max_iter"] = 30  # pinned at freeze; any value will do here
-    (tmp_path / "suite" / "suite.json").write_text(json.dumps(suite))
+    assert suite["max_iter"] == 30
     sys.path.insert(0, str(root / "freeze"))
     import make_baselines
     monkeypatch.setattr(make_baselines, "ROOT", tmp_path)
-    make_baselines.main(["--revision", "0" * 40])
+    with pytest.raises(SystemExit, match="name one baseline and its tasks"):  # the form that wrote v0.1's entries
+        make_baselines.main(["--revision", "0" * 40])
+    for name, b in suite["baselines"].items():
+        tasks = [t for t in F.ranked_tasks() if t.split(".")[0] in b["tracks"]]
+        make_baselines.main(["--revision", "0" * 40, "--only", name, "--tasks", *tasks])
     subs = sorted((tmp_path / "submissions").iterdir())
-    assert [d.name for d in subs] == sorted(f"baseline-{name}" for name in suite["baselines"])
+    assert [d.name for d in subs] == sorted(f"baseline-{name}-v02" for name in suite["baselines"])
     for d in subs:
         assert F.check_dir(str(d), F.ranked_tasks()) == [], d.name
     # Relay-BP has iteration counts of its own, not suite.json's max_iter, and its module has no sweep variants.
-    relay = tmp_path / "submissions" / "baseline-relaybp"
+    relay = tmp_path / "submissions" / "baseline-relaybp-v02"
     assert "max_iter" not in json.loads((relay / "submission.json").read_text())["description"]
     source = (relay / "decoder.py").read_text()
     assert "relaybp = relay(" in source and "relay_nconv1" not in source and source.endswith("decoder = relaybp\n")
-    assert json.loads((tmp_path / "submissions" / "baseline-bplsd0" / "submission.json").read_text())["track_id"] == "all"
+    assert json.loads((tmp_path / "submissions" / "baseline-bplsd0-v02" / "submission.json").read_text())["track_id"] == "all"

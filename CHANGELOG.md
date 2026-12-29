@@ -4,14 +4,42 @@ One section per suite version, newest first. It lists what changes how a result 
 
 A version is frozen by the commit that sets `frozen` in `suite/suite.json`, and its section here names the pull request. The `official/<id>/<run>` tags are not versions: each holds the archived arrays of one official run.
 
-## 0.2.0, planned
+## 0.3.0, planned
 
-Not in force. These changes apply once `version` in `suite/suite.json` is 0.2.0 or later. Results judged under an earlier version keep their verdicts. [RULES.md](RULES.md) ("From v0.1 to v0.2") says what else carries over ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218)).
+Not in force. These changes apply once `version` in `suite/suite.json` is 0.3.0 or later.
+
+### Reported-only tasks
+
+- A reported-only task can be open to entries of more than one track. `transversal-cnot.50-2-5`, on the qLDPC track, is also decoded by `general` entries on the `surface-memory` track. Its model is not decomposed into edges, so a matching decoder that needs that is shown as DNF there, with no other effect ([#281](https://github.com/unitaryfoundation/decoder-challenge/issues/281)).
+
+## 0.2.0
+
+Frozen from the start: the commit that set this version kept `frozen` ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218)). Results judged under an earlier version keep their verdicts. [RULES.md](RULES.md) ("From v0.1 to v0.2") says what else carries over. What is not listed here is as in 0.1.0.
 
 ### Tasks
 
-- Four more ranked tasks on the `qldpc-memory` track: `[[102,8,6]]` at p = 0.0035, `[[130,14,6]]` at 0.003, `[[90,4,9]]` at 0.004 and `[[104,30,8]]` at 0.003. The last two are ranked in the 1x time category only. They are defined in `suite/next.json`, with their budgets, caps and tuned Relay-BP baselines. The four v0.1 tasks stay ranked, in both categories, and `suite/next.json` has their 1x budgets, caps and proposed first records too ([#240](https://github.com/unitaryfoundation/decoder-challenge/issues/240), [#215](https://github.com/unitaryfoundation/decoder-challenge/issues/215)).
-- A ranked 2D color code task, `[[37,1,7]]` at p = 0.003, on a new track, `color-memory`, in both time categories. A `general` entry on that track is tested on the smaller color code `[[19,1,5]]`, and one on that track only skips the checks on surface codes ([#278](https://github.com/unitaryfoundation/decoder-challenge/issues/278)). It is in `suite/next.json` too, with draft budgets, caps and baselines ([#181](https://github.com/unitaryfoundation/decoder-challenge/issues/181)).
+- Four more ranked tasks on the `qldpc-memory` track: `[[102,8,6]]` at p = 0.0035, `[[130,14,6]]` at 0.003, `[[90,4,9]]` at 0.0045 and `[[104,30,8]]` at 0.003. The last two are ranked in the 1x time category only. They have their budgets, caps and tuned Relay-BP baselines. The four v0.1 tasks stay ranked, in both categories, and have 1x budgets, caps and first records too ([#240](https://github.com/unitaryfoundation/decoder-challenge/issues/240), [#215](https://github.com/unitaryfoundation/decoder-challenge/issues/215)).
+- A ranked 2D color code task, `[[37,1,7]]` at p = 0.003, on a new track, `color-memory`, in both time categories. A `general` entry on that track is tested on the smaller color code `[[19,1,5]]`, and one on that track only skips the checks on surface codes ([#278](https://github.com/unitaryfoundation/decoder-challenge/issues/278)). Its first records are Relay-BP at 10x and VibeLSD, an ensemble of serial BP decoders, at 1x ([#181](https://github.com/unitaryfoundation/decoder-challenge/issues/181)).
+- The first records of the new tasks and of the 1x time category are in `board/leaders.json`. Those of the four v0.1 tasks keep their decoders, under the new ids `baseline-relaybp-v02` and `baseline-ebpmatching-v02` ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218)). BP+LSD-0, BP+OSD-0 and Relay-BP are also pinned on `color-memory` ([#278](https://github.com/unitaryfoundation/decoder-challenge/issues/278)).
+
+| Ranked name | Physical error rate | Shots per basis | Nominal time cap |
+| --- | ---: | ---: | ---: |
+| `qldpc-memory.72-12-6` | 0.004 | 530 | 9,000 s |
+| `qldpc-memory.56-6-7` | 0.004 | 670 | 9,000 s |
+| `qldpc-memory.48-4-7` | 0.0035 | 1,070 | 9,000 s |
+| `surface-memory.49-1-7` | 0.002 | 9,400 | 9,000 s |
+| `qldpc-memory.102-8-6` | 0.0035 | 560 | 9,000 s |
+| `qldpc-memory.130-14-6` | 0.003 | 680 | 9,000 s |
+| `color-memory.37-1-7` | 0.003 | 1,310 | 9,000 s |
+| `qldpc-memory.72-12-6.1x` | 0.004 | 4,250 | 9,000 s |
+| `qldpc-memory.56-6-7.1x` | 0.004 | 4,430 | 9,000 s |
+| `qldpc-memory.48-4-7.1x` | 0.0035 | 7,000 | 9,000 s |
+| `surface-memory.49-1-7.1x` | 0.002 | 60,300 | 9,000 s |
+| `qldpc-memory.102-8-6.1x` | 0.0035 | 3,750 | 9,000 s |
+| `qldpc-memory.130-14-6.1x` | 0.003 | 4,570 | 9,000 s |
+| `qldpc-memory.90-4-9.1x` | 0.0045 | 2,130 | 9,000 s |
+| `qldpc-memory.104-30-8.1x` | 0.003 | 740 | 9,000 s |
+| `color-memory.37-1-7.1x` | 0.003 | 8,780 | 9,000 s |
 
 ### Judging
 
@@ -34,6 +62,7 @@ Not in force. These changes apply once `version` in `suite/suite.json` is 0.2.0 
 - The worker image adds `onnxruntime` 1.28.0, for small neural decoders on the CPU, with the two packages it needs, `flatbuffers` 26.12.11 and `protobuf` 7.37.1. No package already in the image changes version ([#214](https://github.com/unitaryfoundation/decoder-challenge/issues/214)).
 - From here on, official runs use the published worker image `ghcr.io/unitaryfoundation/decoder-challenge/worker@sha256:6361a6814e6b925e5d0a5f8e957f43e26b0e0dfc73b303888694cd7fd4685a60`, built from `main` at the merge of [#304](https://github.com/unitaryfoundation/decoder-challenge/pull/304). It is the first one with `onnxruntime`.
 - An entry that is itself the reigning record of a task it does not claim, as a baseline can be, is decoded once there, and that decode is also the reigning record's row ([#259](https://github.com/unitaryfoundation/decoder-challenge/issues/259)).
+- `/tmp` in the container holds 256 MB instead of 64 MB. It still counts towards the 4,096 MB of memory ([#295](https://github.com/unitaryfoundation/decoder-challenge/issues/295)).
 - Several baselines that claim nothing can run together on one set of fresh shots. Claims keep a run and shots of their own ([#259](https://github.com/unitaryfoundation/decoder-challenge/issues/259)).
 - On a task an entry does not claim, the reigning record is not decoded. No verdict reads that decode. The entry's page shows the record's rate from its own run and says that the shots differ ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218)).
 - A baseline that neither claims the task nor holds its reigning record is decoded on 4 shards instead of 16, in both the 10x and 1x time categories ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218), [#265](https://github.com/unitaryfoundation/decoder-challenge/issues/265)).

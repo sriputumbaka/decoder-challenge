@@ -13,29 +13,36 @@ The badges are rendered by shields.io from the live board's `stats.json`, so the
 
 This README summarizes the rules. [RULES.md](RULES.md) and the evaluator in `evaluator/` are binding.
 
-**Status: frozen.** Version 0.1.0 of the suite is in force: its tasks, shot budgets, caps, baselines and significance rules no longer change. A result labelled `draft` was judged before the freeze and stays on the board as history. [CHANGELOG.md](CHANGELOG.md) lists what each version judged results by.
+**Status: frozen.** Version 0.2.0 of the suite is in force: its tasks, shot budgets, caps, baselines and significance rules no longer change. A result judged under version 0.1.0 keeps its verdict. A result labelled `draft` was judged before the v0.1 freeze and stays on the board as history. [CHANGELOG.md](CHANGELOG.md) lists what each version judged results by.
 
 ## Tasks
 
-Every circuit is a memory experiment from [`unitaryfoundation/qldpc-challenge`](https://github.com/unitaryfoundation/qldpc-challenge), read at the commit pinned in [`suite/suite.json`](suite/suite.json), with as many rounds as the code distance. Its noise is that board's uniform circuit-level recipe, rescaled to the task's physical error rate p. Every task runs in the X and the Z memory basis, with the shots split equally between them.
+Every circuit is a memory experiment from [`unitaryfoundation/qldpc-challenge`](https://github.com/unitaryfoundation/qldpc-challenge), read at the commit pinned in [`suite/suite.json`](suite/suite.json), except the color code's, which [`suite/color_code.py`](suite/color_code.py) generates. It has as many rounds as the code distance. Its noise is that board's uniform circuit-level recipe, rescaled to the task's physical error rate p. Every task runs in the X and the Z memory basis, with the shots split equally between them.
 
-| Track | Code | p | Rounds | Role | Best baseline | Shots per basis |
-| --- | --- | ---: | ---: | --- | --- | ---: |
-| `qldpc-memory` | `[[72,12,6]]` bivariate bicycle | 0.004 | 6 | ranked | Relay-BP, 2.21% | 530 |
-| `qldpc-memory` | `[[56,6,7]]` two-block group-algebra | 0.004 | 7 | ranked | Relay-BP, 0.68% | 670 |
-| `qldpc-memory` | `[[48,4,7]]` generalized bicycle, one flag | 0.0035 | 7 | ranked | Relay-BP, 0.89% | 1,070 |
-| `surface-memory` | `[[49,1,7]]` rotated surface code | 0.002 | 7 | ranked, reference | EBP+PyMatching, 0.35% | 9,400 |
-| correctness gate | single-fault checks on `[[25,1,5]]`, `[[30,4,6]]` and the declared tasks, and a 20-shot `[[72,12,6]]` smoke check | | | not ranked | | |
+| Track | Code | p | Rounds | Role | First record, 10x | First record, 1x | Shots per basis, 10x | Shots per basis, 1x |
+| --- | --- | ---: | ---: | --- | --- | --- | ---: | ---: |
+| `qldpc-memory` | `[[72,12,6]]` bivariate bicycle | 0.004 | 6 | ranked | Relay-BP, 2.21% | Relay-BP `relay_nconv5` | 530 | 4,250 |
+| `qldpc-memory` | `[[56,6,7]]` two-block group-algebra | 0.004 | 7 | ranked | Relay-BP, 0.68% | Relay-BP `relay_nconv5` | 670 | 4,430 |
+| `qldpc-memory` | `[[48,4,7]]` generalized bicycle, one flag | 0.0035 | 7 | ranked | Relay-BP, 0.89% | Relay-BP `relay_n3_g035_bb` | 1,070 | 7,000 |
+| `surface-memory` | `[[49,1,7]]` rotated surface code | 0.002 | 7 | ranked, reference | EBP+PyMatching, 0.35% | EBP+PyMatching | 9,400 | 60,300 |
+| `qldpc-memory` | `[[102,8,6]]` planar code with open boundaries | 0.0035 | 6 | ranked | Relay-BP `relay_n30_g010_sf` | Relay-BP `relay_n1_g035_sf` | 560 | 3,750 |
+| `qldpc-memory` | `[[130,14,6]]` lifted-product code | 0.003 | 6 | ranked | Relay-BP | Relay-BP `relay_n1_g010_bb` | 680 | 4,570 |
+| `qldpc-memory` | `[[90,4,9]]` code with weight-5 checks | 0.0045 | 9 | ranked | not ranked | Relay-BP `relay_n1_g035_sf` | - | 2,130 |
+| `qldpc-memory` | `[[104,30,8]]` pair-partition code with weight-8 checks | 0.003 | 8 | ranked | not ranked | Relay-BP `relay_n1_g035_sf` | - | 740 |
+| `color-memory` | `[[37,1,7]]` triangular 2D color code | 0.003 | 7 | ranked | Relay-BP `relay_n10_g065_sf` | VibeLSD `vibelsd_l32_m1` | 1,310 | 8,780 |
+| correctness gate | single-fault checks on `[[25,1,5]]`, `[[30,4,6]]` and the declared tasks, and a 20-shot `[[72,12,6]]` smoke check | | | not ranked | | | | |
 
-The baseline figures are the block logical failure rates of each task's best pinned baseline on the held-out shots of the confirm run that pinned it (`max_iter` 30, both bases pooled), recorded in [`freeze/main_run.json`](freeze/main_run.json). The nominal time cap is 9,000 s per task. Each official job scales it to its own runner: the cap is 10× the wall-clock of serial BP+LSD-0 on the task's shot budget, measured in the same job, on the same CPU. [RULES.md](RULES.md), "Shot budgets", gives the smallest improvement each task can detect.
+A task can have two records, one per time category: the most accurate decoder within 10× serial BP+LSD-0's time (10x), and the most accurate within 1× (1x).
 
-The pinned baselines are serial BP+LSD-0 and BP+OSD-0 on every task, Relay-BP on the qLDPC tasks, and PyMatching, BeliefMatching and EBP+PyMatching (matching with extrinsic BP weights) on the surface task ([`baselines/baselines.py`](baselines/baselines.py)). [TRACKS.md](TRACKS.md) gives each task's circuit, noise, model size, budget and baselines in full.
+Each figure is the block logical failure rate of a v0.1 task's best pinned baseline on the held-out shots of the confirm run that pinned it (`max_iter` 30, both bases pooled), recorded in [`freeze/main_run.json`](freeze/main_run.json). The other first records were picked by tuning runs and get their rates from their first official runs. The nominal time cap is 9,000 s per task. Each official job scales it to its own runner: in the 10x category the cap is 10× the wall-clock of serial BP+LSD-0 on the task's shot budget, measured in the same job, on the same CPU. [RULES.md](RULES.md), "Shot budgets", gives the smallest improvement each task can detect.
+
+The pinned baselines are serial BP+LSD-0 and BP+OSD-0 on every task, Relay-BP on the qLDPC and color code tasks, and PyMatching, BeliefMatching and EBP+PyMatching (matching with extrinsic BP weights) on the surface task ([`baselines/baselines.py`](baselines/baselines.py)). [TRACKS.md](TRACKS.md) gives each task's circuit, noise, model size, budget and baselines in full.
 
 ## What counts
 
-- **Valid:** on a task, the entry passes the single-fault gate (at least 98% in each of two groups, in both bases; from v0.2, 98% over the declared tasks' groups together and 90% in each), returns correctly shaped output and passes the smoke check, is deterministic and consistent under shot permutation, finishes within the cap, and beats the all-zeros decoder. The single-fault gate runs on `[[25,1,5]]` and the declared `qldpc-memory` tasks for a `general` entry, and on the declared tasks alone for an `instance_specific` one. A `general` entry also passes public smoke checks on codes outside the ranked tasks. Valid entries are listed on the board.
+- **Valid:** on a task, the entry passes the single-fault gate (at least 98% over the declared tasks' groups together and 90% in each), returns correctly shaped output and passes the smoke check, is deterministic and consistent under shot permutation, finishes within the cap, and beats the all-zeros decoder. The single-fault gate runs on `[[25,1,5]]` and the declared `qldpc-memory` tasks for a `general` entry, and on the declared tasks alone for an `instance_specific` one. A `general` entry also passes public smoke checks on codes outside the ranked tasks. Valid entries are listed on the board.
 - **Ranked:** the block logical failure rate, the fraction of shots in which any logical observable is predicted wrongly, pooled over both bases. Wall-clock, peak memory, the per-round failure rate and the memory quop proxy are reported, never ranked.
-- **Significant record:** a valid entry that replaces the reigning record. On fresh shots (seed A), a one-sided paired exact test against the reigning record on the same shots rejects under Holm–Bonferroni at family-wise α = 0.01 over the 4 ranked tasks. The relative LFR reduction is at least 5% on seed A and on seeds A and B pooled. The same test rejects at one-sided α = 0.05 on a second fresh seed (seed B). Each author has at most three official attempts per task and task version.
+- **Significant record:** a valid entry that replaces the reigning record. On fresh shots (seed A), a one-sided paired exact test against the reigning record on the same shots rejects under Holm–Bonferroni at family-wise α = 0.01 over the ranked tasks of its time category: 7 at 10x and 9 at 1x. The relative LFR reduction is at least 5% on seed A and on seeds A and B pooled. The same test rejects at one-sided α = 0.05 on a second fresh seed (seed B). In each memory basis, the entry fails at most 5% more often than the reigning record. Each author has at most three official attempts per task, time category and task version.
 - **General and instance-specific:** every submission declares `general` (it works from the detector error model alone) or `instance_specific` (it was tuned or trained on these tasks). The two are ranked separately. A `general` record also replaces the `instance_specific` leader if it passes the same test against that leader too.
 
 ## Check a decoder locally

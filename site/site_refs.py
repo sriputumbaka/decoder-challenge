@@ -1,8 +1,8 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: site/site_refs.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder page title and description; refs.bib is read from the build's root, not at import;
-#     a bib url field links only through safe_url; the navigation marks the page; otherwise unchanged
+#     a bib url field links only through safe_url; the navigation marks the page; otherwise unchanged; ported multi-word surname matching (4ca9434)
 """The bibliography: refs.bib parsed from the build's root, inline citations, and the references page."""
 
 import html
@@ -62,12 +62,44 @@ def _surnames(author_field):
 
     Surnames from a BibTeX 'and'-joined author string ('Last, First and ...' or
     'First Last and ...'), lowercased, for loose citation matching.
+    A surname may be several words: 'van den Berg, Ewout' gives 'van den berg'.
+    In the 'First von Last' form the surname starts at the first lowercase word
+    before the last one ('Ewout van den Berg' also gives 'van den berg').
     """
     out = []
     for raw in author_field.split(" and "):
         a = raw.strip()
-        out.append((a.split(",")[0] if "," in a else a.split()[-1]).lower())
+        if "," in a:
+            out.append(a.split(",")[0].strip().lower())
+            continue
+        words = a.split()
+        if not words:
+            continue
+        start = next((i for i, w in enumerate(words[:-1]) if w[:1].islower()), len(words) - 1)
+        out.append(" ".join(words[start:]).lower())
     return [s for s in out if s]
+
+
+def _match_surnames(toks, surnames):
+    """Whether the reference tokens name only authors among surnames.
+
+    Each surname, possibly several words, must match a run of whole tokens.
+    The string resolves when at least one surname matches and every token left
+    over is short (two characters or fewer, e.g. initials), so a stray 'van' or
+    'de' never resolves on its own and a name outside the entry blocks a match.
+    """
+    phrases = sorted({tuple(s.split()) for s in surnames if s.split()}, key=len, reverse=True)
+    i, matched, leftover = 0, False, []
+    while i < len(toks):
+        for ph in phrases:
+            if tuple(toks[i: i + len(ph)]) == ph:
+                i += len(ph)
+                matched = True
+                break
+        else:
+            leftover.append(toks[i])
+            i += 1
+    return matched and all(len(t) <= 2 for t in leftover)
 
 
 def resolve_ref(s, refs):
@@ -75,7 +107,8 @@ def resolve_ref(s, refs):
 
     Map a free-text reference string from a submission (e.g. 'arXiv:2504.08887' or
     'Liang, Eberhardt, Chen') to a refs.bib key, or None. Matches by arXiv id or
-    DOI when present, else by author-surname subset.
+    DOI when present, else by author surnames (which may be several words, as in
+    'van den Berg, Temme').
     """
     low = s.lower()
     # modern (2504.08887) or old-style (quant-ph/9707021) arXiv id
@@ -89,10 +122,10 @@ def resolve_ref(s, refs):
             return e["key"]
     if aid:
         return None
-    toks = [t for t in re.split(r"[,\s]+", low) if len(t) > 2]
+    toks = [t for t in re.split(r"[,\s]+", low) if t]
     for e in refs:
-        sn = set(_surnames(e.get("author", "")))
-        if sn and toks and set(toks) <= sn:
+        sn = _surnames(e.get("author", ""))
+        if sn and toks and _match_surnames(toks, sn):
             return e["key"]
     return None
 

@@ -14,6 +14,14 @@ import contract  # noqa: E402
 import evaluate  # noqa: E402
 
 TASK = "qldpc-memory.72-12-6"
+V01 = json.loads((ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())
+
+
+@pytest.fixture(autouse=True)
+def the_suite_of_v0_1(monkeypatch):
+    """These results have what a v0.1 verdict reads. What v0.2 adds to it is tested in files of its own."""
+    s = json.loads(json.dumps(V01))
+    monkeypatch.setattr(evaluate, "suite", lambda: s)
 
 
 def result(task, stage, claimant_f, leader_f, wins, losses, shots=10_000, dnf=False):

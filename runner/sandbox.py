@@ -142,16 +142,17 @@ def holder_args(*, volume, name, timeout_s, image=IMAGE):
 
 
 def docker_args(*, decoder, submission, inputs, out_volume, name, memory_mb=4096, cpus=1, pids=64,
-                fsize_bytes=64 * 1024 * 1024, image=IMAGE, shot_worker=None, tmp_options=""):
+                fsize_bytes=64 * 1024 * 1024, image=IMAGE, shot_worker=None, tmp_options="", tmp_mb=64):
     """`shot_worker`: None for the image's own worker.py, or the arguments of SHOT_WORKER, which then runs in its
-    place under the same limits, mounted read-only from this checkout. `tmp_options`: more mount options for /tmp."""
+    place under the same limits, mounted read-only from this checkout. `tmp_options`: more mount options for /tmp.
+    `tmp_mb`: its size. What is written there counts towards `memory_mb`."""
     script, mount = "/runner/worker.py", []
     if shot_worker is not None:
         script = f"/runner/{SHOT_WORKER.name}"
         mount = ["-v", f"{SHOT_WORKER}:{script}:ro"]
     submission, inputs = (pathlib.Path(p).resolve() for p in (submission, inputs))
     return ["--name", name,
-            "--network=none", "--read-only", "--tmpfs", f"/tmp:rw,size=64m,mode=1777{tmp_options}",
+            "--network=none", "--read-only", "--tmpfs", f"/tmp:rw,size={tmp_mb}m,mode=1777{tmp_options}",
             "--user", "65534:65534", "--cap-drop=ALL", "--security-opt=no-new-privileges",
             f"--cpus={cpus}", f"--memory={memory_mb}m", f"--memory-swap={memory_mb}m", f"--pids-limit={pids}",
             "--ulimit", f"fsize={fsize_bytes}:{fsize_bytes}",

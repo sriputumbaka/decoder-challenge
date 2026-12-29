@@ -248,3 +248,16 @@ def test_a_gh_without_the_escape_flag_falls_back_to_the_plain_call(monkeypatch):
     monkeypatch.setattr(P, "gh", gh)
     assert "plain" in P.failed_logs("o/r", "7")
     assert calls[-1] == ("api", "repos/o/r/actions/jobs/9/logs")
+
+
+def test_is_current_pr_head_checks_matching_head_sha(monkeypatch):
+    sha = "a" * 40
+    monkeypatch.setattr(P, "gh", lambda *args, input_text=None: json.dumps({"head": {"sha": sha}}))
+    assert P.is_current_pr_head("o/r", 12, sha) is True
+    assert P.is_current_pr_head("o/r", 12, "b" * 40) is False
+
+    def fail(*args, input_text=None):
+        raise subprocess.CalledProcessError(1, ["gh", *args])
+
+    monkeypatch.setattr(P, "gh", fail)
+    assert P.is_current_pr_head("o/r", 12, sha) is False

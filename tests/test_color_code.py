@@ -86,7 +86,7 @@ def test_a_size_it_cannot_make_is_refused(d, rounds):
         color_code.superdense("Z", 0.001, distance=d, rounds=rounds)
 
 
-# ---------------------------------------------------------------- the ranked task: freeze/scout_color.json and suite/next.json
+# ---------------------------------------------------------------- the ranked task: freeze/scout_color.json and suite/suite.json
 
 @pytest.fixture
 def color():
@@ -99,8 +99,8 @@ def color():
     scout.CONFIG.update(default)
 
 
-def test_what_is_tuned_and_timed_is_the_task_of_the_next_version(color):
-    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "next.json").read_text())["tasks"] if t["code"] == "37-1-7"}
+def test_what_is_tuned_and_timed_is_the_task_of_the_suite(color):
+    tasks = {t["id"]: t for t in json.loads((ROOT / "suite" / "suite.json").read_text())["tasks"] if t["code"] == "37-1-7"}
     assert len(tasks) == 2
     for stage in ("scout", "timing"):
         cells = {(j["code"], j["p"]) for j in scout.plan(stage)}

@@ -21,7 +21,7 @@ import sweep  # noqa: E402
 
 TASKS = ["qldpc-memory.72-12-6", "qldpc-memory.48-4-7"]
 REVISION = "0" * 40
-SETTINGS = ["relay_nconv1", "relay_nconv5", "relay_n1_g035_sf", "relay_n1_g010_bb"]
+SETTINGS = ["relay_nconv1", "relay_nconv5", "relay_n1_g035_sf", "relay_n1_g010_bb", "vibelsd_l32_m1"]
 
 
 @pytest.fixture
@@ -51,8 +51,9 @@ def test_a_written_entry_passes_the_checks_and_decodes_like_baselines_py(root, t
     assert sorted(f.name for f in d.iterdir()) == ["decoder.py", "submission.json"]
     assert F.check_dir(str(d), F.ranked_tasks()) == []
     sub = json.loads((d / "submission.json").read_text())
-    assert sub["baseline"] is True and sub["task_ids"] == [f"{t}@0.1.0" for t in TASKS]
-    assert f"{setting} = relay(" in sub["description"] and sub["track_id"] == "qldpc-memory"
+    assert sub["baseline"] is True and sub["task_ids"] == [f"{t}@0.2.0" for t in TASKS]
+    call = "vibelsd_with(" if setting.startswith("vibelsd") else "relay("
+    assert f"{setting} = {call}" in sub["description"] and sub["track_id"] == "qldpc-memory"
     dem, dets = model
     dem.to_file(tmp_path / "m.dem")
     np.save(tmp_path / "dets.npy", dets)
@@ -92,6 +93,14 @@ def test_every_relay_setting_is_written_with_its_own_parameters(model, monkeypat
             baselines.RELAY, **kw, gamma_dist_interval=baselines.RELAY_INTERVALS[s["interval"]])
 
 
+def test_a_vibelsd_entry_is_one_file_with_the_settings_its_name_says():
+    source = make_baselines.decoder_source("vibelsd_l32_m1", 30)
+    assert "from vibelsd import" not in source and "class VibeLSD:" in source
+    assert source.endswith("\nvibelsd_l32_m1 = vibelsd_with(size=32, stop=1)\n\n"
+                           "# The entry point named in submission.json.\ndecoder = vibelsd_l32_m1\n")
+    assert "class VibeLSD:" not in make_baselines.decoder_source("relay_n10_g065_sf", 30)
+
+
 def test_the_pinned_baselines_get_no_extra_line():
     source = make_baselines.decoder_source("relaybp", 30)
     before = (ROOT / "baselines" / "baselines.py").read_text().split("\n# Variants for the freeze measurements")[0]
@@ -99,19 +108,41 @@ def test_the_pinned_baselines_get_no_extra_line():
 
 
 def test_the_1x_names_can_be_entered_once_the_suite_ranks_them(root):
+    f = root / "suite" / "suite.json"
+    now = f.read_text()
+    f.write_text((ROOT / "tests" / "data" / "suite-0.1.0.json").read_text())
     with pytest.raises(SystemExit, match="not ranked in suite 0.1.0"):
         write(root, "relay_nconv5", [TASKS[0] + ".1x"])
-    f = root / "suite" / "suite.json"
-    f.write_text(json.dumps({**json.loads(f.read_text()), "version": "0.2.0"}))
+    f.write_text(now)
     sub = json.loads((write(root, "relay_nconv5", [TASKS[0] + ".1x"]) / "submission.json").read_text())
     assert sub["task_ids"] == [TASKS[0] + ".1x@0.2.0"]
 
 
-@pytest.mark.parametrize("name", ["relay_n1_g35_sf", "relay_n0_g035_sf", "relay_n1_g035_xx", "bplsd_cs7", "nothing"])
+@pytest.mark.parametrize("name", ["relay_n1_g35_sf", "relay_n0_g035_sf", "relay_n1_g035_xx", "bplsd_cs7", "vibelsd_l0_m1", "nothing"])
 def test_a_name_that_is_no_relay_setting_is_refused(root, name):
     with pytest.raises(SystemExit, match="neither a Relay-BP decoder"):
         write(root, name)
     assert not (root / "submissions").exists()
+
+
+def test_a_pinned_baseline_enters_v0_2_under_a_new_id(root):
+    """The merged entries of v0.1 never change (issue #218)."""
+    def make(name, *tasks):
+        make_baselines.main(["--revision", REVISION, "--only", name, "--tasks", *tasks])
+        return root / "submissions" / f"baseline-{name}-v02"
+    d = make("relaybp", "qldpc-memory.130-14-6", "color-memory.37-1-7")
+    sub = json.loads((d / "submission.json").read_text())
+    assert F.check_dir(str(d), F.ranked_tasks()) == [] and sub["baseline"] is True and sub["track_id"] == "all"
+    assert sub["task_ids"] == ["qldpc-memory.130-14-6@0.2.0", "color-memory.37-1-7@0.2.0"]
+    assert (d / "decoder.py").read_text() == make_baselines.decoder_source("relaybp", 30)
+    with pytest.raises(SystemExit, match="exists already"):
+        make("relaybp", TASKS[0])
+    with pytest.raises(SystemExit, match="is not a baseline of"):
+        make("ebpmatching", TASKS[0])
+    with pytest.raises(SystemExit, match="unknown baseline"):
+        make("relaybq", TASKS[0])
+    with pytest.raises(SystemExit):  # two baselines cannot share one list of tasks
+        make_baselines.main(["--revision", REVISION, "--only", "bplsd0", "bposd0", "--tasks", TASKS[0]])
 
 
 def test_an_existing_entry_is_never_rewritten(root):

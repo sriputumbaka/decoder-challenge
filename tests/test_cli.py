@@ -75,7 +75,9 @@ def test_new_scaffolds_an_entry_that_passes_the_format_check(repo, capsys):
     doc = json.loads((d / "submission.json").read_text())
     assert doc["authors"] == ["@someone", "@other"]
     assert doc["track_id"] == "qldpc-memory"
-    assert doc["task_ids"] == [f"{t}@0.1.0" for t in tasks if t.startswith("qldpc-memory.")]
+    # Each task once: in the 10x category, or in the 1x one where that is the only one.
+    own = [t for t in tasks if t.startswith("qldpc-memory.") and (t.removesuffix(".1x") == t or t.removesuffix(".1x") not in tasks)]
+    assert doc["task_ids"] == [f"{t}@0.2.0" for t in own] and len(own) == 7
     # The model is written in the spelling the authorship check accepts.
     assert doc["provenance"]["agent_model"] == "Claude Opus 4.8" and doc["provenance"]["agent_harness"] == "h"
     assert "claims" not in doc
@@ -86,7 +88,7 @@ def test_new_scaffolds_an_entry_that_passes_the_format_check(repo, capsys):
 def test_new_selects_tracks_tasks_and_claims(repo, capsys):
     code, out = run(capsys, "new", "both", "--author", "a", "--track", "all")
     assert code == 0 and out["submission"]["track_id"] == "all"
-    assert len(out["submission"]["task_ids"]) == len(cli.ranked_tasks())
+    assert len(out["submission"]["task_ids"]) == len({n.removesuffix(".1x") for n, _ in cli.ranked_tasks()})
     code, out = run(capsys, "new", "surf", "--author", "a", "--task", "surface-memory.49-1-7",
                     "--claim", "surface-memory.49-1-7", "--regime", "instance_specific")
     assert code == 0 and out["format_ok"]
@@ -110,6 +112,7 @@ def test_new_refuses(repo, capsys, argv, why):
 
 
 def test_new_says_when_a_track_has_no_task_yet(repo, capsys):
+    shutil.copy(ROOT / "tests" / "data" / "suite-0.1.0.json", repo / "suite" / "suite.json")
     code, out = run(capsys, "new", "c", "--author", "a", "--track", "color-memory")
     assert code and not out["ok"] and "no ranked task on color-memory" in json.dumps(out)
 
@@ -284,11 +287,14 @@ def test_targets_reads_the_board(capsys):
     board = site_data.load_board(ROOT)
     assert [t["task"] for t in out["tasks"]] == [n for n, _ in cli.ranked_tasks(s)]
     for t in out["tasks"]:
-        assert t["shots_per_basis"] == s["shots_per_basis"][t["task"]]
-        assert t["cap_seconds"] == s["cap_seconds"][t["task"]]
+        assert (t["shots_per_basis"], t["cap_seconds"]) == categories.budget(s, t["task"])
         for regime, lead in t["leaders"].items():
             want = leaders.get(f"{t['task']}|{regime}") or leaders[f"{t['task']}|initial"]
             assert lead["id"] == want["id"]
+            if lead["lfr"] is None:  # a first record of v0.2, until its baseline has an official result
+                assert lead["initial"] and lead["lfr_source"] is None and lead["expected_failures"] is None
+                assert lead["mde"] == {"r=0.3": None, "r=1": None}
+                continue
             assert 0 < lead["lfr"] < 1 and lead["lfr_source"]
             assert lead["expected_failures"] == pytest.approx(2 * t["shots_per_basis"] * t["shards"] * lead["lfr"], abs=0.1)
             if lead["lfr_source"] != "freeze/main_run.json" and lead["initial"] and s.get("frozen") is not True:

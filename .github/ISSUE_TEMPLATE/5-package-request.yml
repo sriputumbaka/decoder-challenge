@@ -9,7 +9,7 @@ body:
         Decoders are pure Python and run in one shared image. If your method needs a compiled package the
         image does not have, ask for it here. RULES.md ("Compiled packages") says what a package needs, and
         CONTRIBUTING.md ("Adding a package to the worker image") what the maintainers check. Packages asked
-        for now can join the image from v0.2. The image never takes code or images you build yourself.
+        for now can join the image. The image never takes code or images you build yourself.
   - type: input
     id: package
     attributes:

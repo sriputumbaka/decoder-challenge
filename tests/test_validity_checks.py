@@ -17,12 +17,12 @@ import stim
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "evaluator"))
 sys.path.insert(0, str(ROOT / "runner"))
+import categories  # noqa: E402
 import evaluate  # noqa: E402
 import known_answer  # noqa: E402
 import sandbox  # noqa: E402
 
 SUITE = json.loads((ROOT / "suite" / "suite.json").read_text())
-NEXT = json.loads((ROOT / "suite" / "next.json").read_text())
 MANIFEST = json.loads((ROOT / "suite" / "tasks" / "MANIFEST.json").read_text())["tasks"]
 QLDPC = ["qldpc-memory.72-12-6", "qldpc-memory.56-6-7", "qldpc-memory.48-4-7"]
 SURFACE = "surface-memory.49-1-7"
@@ -232,13 +232,13 @@ SIZES = {COLOR: (252, 1), SMALL: (90, 1)}
 
 @pytest.fixture(scope="module")
 def color_models(tmp_path_factory):
-    """The circuits and models of suite/next.json's color codes, next to those of the suite in force."""
+    """The color codes' circuits and models, built here, next to the other tasks'."""
     spec = importlib.util.spec_from_file_location("suite_build", ROOT / "suite" / "build.py")
     build = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(build)
     build.TASKS = tmp_path_factory.mktemp("tasks")
-    build.build(None, check_lint=False, tasks=[t for t in NEXT["tasks"] if t["track"] == "color-memory"])
-    pinned = json.loads((ROOT / "suite" / "NEXT_MANIFEST.json").read_text())["tasks"]
+    build.build(None, check_lint=False, tasks=[t for t in SUITE["tasks"] if t["track"] == "color-memory"])
+    pinned = json.loads((ROOT / "suite" / "tasks" / "MANIFEST.json").read_text())["tasks"]
     for path in build.TASKS.glob("*.dem"):
         assert build.sha256(path.read_text()) == pinned[path.stem]["dem_sha256"]
     for path in (ROOT / "suite" / "tasks").glob("*"):
@@ -248,17 +248,13 @@ def color_models(tmp_path_factory):
 
 
 @pytest.fixture
-def next_suite(monkeypatch, color_models):
-    s = {**SUITE, "version": NEXT["version"], "tasks": SUITE["tasks"] + NEXT["tasks"],
-         "time_categories": NEXT["time_categories"], "out_of_suite_color_tasks": NEXT["out_of_suite_color_tasks"],
-         **{k: {**SUITE[k], **NEXT[k]} for k in ("shots_per_basis", "cap_seconds")}}
-    monkeypatch.setattr(evaluate, "suite", lambda: s)
+def color_suite(monkeypatch, color_models):
     monkeypatch.setattr(evaluate, "check_manifest", lambda: None)
     monkeypatch.setattr(evaluate, "TASKS", color_models)
     monkeypatch.setitem(globals(), "size", lambda t, was=size: SIZES.get(t) or was(t))
 
 
-def test_a_general_decoder_that_reads_only_color_codes_is_valid(tmp_path, next_suite):
+def test_a_general_decoder_that_reads_only_color_codes_is_valid(tmp_path, color_suite):
     # It raises on every other model: no surface code and no [[30,4,6]] is asked of it (issue #278).
     code, rec = checks(tmp_path, [COLOR, f"{COLOR}.1x"], "general", reads=[COLOR, SMALL])
     assert code == 0, rec["checks"]
@@ -270,17 +266,17 @@ def test_a_general_decoder_that_reads_only_color_codes_is_valid(tmp_path, next_s
 
 
 @pytest.mark.parametrize("broken, failed", [(SMALL, "out_of_suite_color"), (COLOR, "known_answer")])
-def test_a_general_color_entry_must_decode_the_task_and_the_smaller_code(tmp_path, next_suite, broken, failed):
+def test_a_general_color_entry_must_decode_the_task_and_the_smaller_code(tmp_path, color_suite, broken, failed):
     code, rec = checks(tmp_path, [COLOR], "general", broken=[broken])
     assert code == 1 and [k for k, v in rec["checks"].items() if not v["passed"]] == [failed]
 
 
-def test_an_instance_specific_color_entry_is_checked_on_its_task_only(tmp_path, next_suite):
+def test_an_instance_specific_color_entry_is_checked_on_its_task_only(tmp_path, color_suite):
     code, rec = checks(tmp_path, [COLOR], "instance_specific", reads=[COLOR])
     assert code == 0 and set(rec["checks"]) == {"known_answer", "smoke"}
 
 
-def test_a_general_entry_on_the_color_code_and_another_track_gets_every_check(tmp_path, next_suite):
+def test_a_general_entry_on_the_color_code_and_another_track_gets_every_check(tmp_path, color_suite):
     code, rec = checks(tmp_path, [COLOR, QLDPC[2]], "general")
     assert code == 0, rec["checks"]
     assert set(rec["checks"]) == {"known_answer", "smoke", "unseen_model", "out_of_suite_qldpc", "out_of_suite_color"}
@@ -290,9 +286,9 @@ def test_a_general_entry_on_the_color_code_and_another_track_gets_every_check(tm
 
 
 def test_the_out_of_suite_model_is_undecomposed_and_in_no_task():
-    tids = SUITE["out_of_suite_tasks"]
+    tids = SUITE["out_of_suite_tasks"] + SUITE["out_of_suite_color_tasks"]
     assert {t["id"] for t in SUITE["tasks"] if t["role"] == "out_of_suite"} == set(tids)
-    assert not {t.rsplit("-", 2)[0] for t in tids} & set(evaluate.ranked_tasks())
+    assert not {t.rsplit("-", 2)[0] for t in tids} & set(categories.tasks_of(evaluate.ranked_tasks()))
     for tid in tids:
         text = evaluate.model_text(tid)
         assert "^" not in text
@@ -311,7 +307,8 @@ def test_the_gate_never_allows_less_time_per_shot_than_the_task():
     shots = 2 * (2 * SUITE["known_answer_sample"] + 1)
     for task in evaluate.ranked_tasks():
         cap = evaluate.task_gate_cap(SUITE, task, shots)
-        slowest = SUITE["cap_seconds"][task] * evaluate.CAP_CEILING / (2 * SUITE["shots_per_basis"][task])
+        budget, nominal = categories.budget(SUITE, task)
+        slowest = nominal * evaluate.CAP_CEILING / (2 * budget)
         assert cap >= evaluate.GATE_CAP_S and cap >= shots * slowest
     assert evaluate.task_gate_cap({**SUITE, "shots_per_basis": {}}, QLDPC[0], shots) == evaluate.GATE_CAP_S
 

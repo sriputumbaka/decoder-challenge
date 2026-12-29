@@ -1,10 +1,10 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_prose.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder-challenge's top-level directories and file types; decoder-challenge on the public list; the `synth submit` footer rule dropped; weights left out of the added lines;
 #     the PR body's unfilled-template rule refuses any `<...>` placeholder left in its prose, the template's placeholder-only code spans, and any placeholder in its Local check
 #     paragraph, however the labels are styled; upstream's fieldnote binding on modify and delete, its shared frontmatter parser and its starter/ directory not ported
-#     (fieldnotes/ is a trusted path here, so only a maintainer merges a change to it, after reading it, and there is no starter/)
+#     (fieldnotes/ is a trusted path here, so only a maintainer merges a change to it, after reading it, and there is no starter/); ported Dependabot PR body scaffolding exemption (4d2c945)
 """Check that a PR body and its notes only point at things a reader can open.
 
 The board's durable value is the evidence trail, and an evidence trail that cites
@@ -65,6 +65,9 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import attribution  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -443,15 +446,23 @@ def resolves(tok, root, near=None):
         head = bare.rsplit(".", 1)[0]
         candidates += [head, head + ".py", bare + ".py"]
     bases = [root] if near is None else [root, os.path.join(root, near)]
-    if any(os.path.exists(os.path.join(b, c)) for b in bases for c in candidates):
+    root_real = os.path.realpath(root)
+    # A path relative to the containing file may climb out of a subdirectory
+    # (notes/../evaluator/evaluate.py), but never out of this checkout.
+    paths = [os.path.realpath(os.path.join(b, c)) for b in bases for c in candidates]
+    paths = [p for p in paths if os.path.commonpath([root_real, p]) == root_real]
+    if any(os.path.exists(p) for p in paths):
         return True
     # An extensionless reference to a source file that is not .py, such as a
     # shell script named without its .sh.
-    for b, c in ((b, c) for b in bases for c in candidates):
-        d, base = os.path.split(os.path.join(b, c))
+    for full in paths:
+        d, base = os.path.split(full)
         if base and os.path.isdir(d):
-            if any(f.startswith(base + ".") for f in os.listdir(d)):
-                return True
+            try:
+                if any(f.startswith(base + ".") for f in os.listdir(d)):
+                    return True
+            except OSError:
+                continue
     return False
 
 
@@ -503,7 +514,7 @@ def unlisted_repositories(text):
     return owned + refs + bare
 
 
-def check_text(text, label, root, problems, note_id=None, near=None, body=False):
+def check_text(text, label, root, problems, note_id=None, near=None, body=False, scaffolding=True):
     external_ok = bool(EXTERNAL_MARKERS.search(text))
     ignore = gitignore_patterns(root)
 
@@ -524,7 +535,7 @@ def check_text(text, label, root, problems, note_id=None, near=None, body=False)
     for name in unlisted_repositories(text):
         add("names a repository that is not listed as public", name)
 
-    for why, pat in SCAFFOLDING:
+    for why, pat in SCAFFOLDING if scaffolding else ():
         if pat.search(text):
             add("leftover scaffolding", why)
 
@@ -635,11 +646,15 @@ def added_lines(base, root):
     except Exception as e:
         print(f"could not diff vs {base}: {e}; failing closed")
         return None
-    lines, path = [], None
+    lines, path, in_hunk = [], None, False
     for line in out.split("\n"):
-        if line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            path, in_hunk = None, False
+        elif line.startswith("+++ ") and not in_hunk:
             path = line[6:] if line.startswith("+++ b/") else line[4:]
-        elif line.startswith("+") and path is not None:
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif line.startswith("+") and in_hunk and path is not None:
             lines.append((path, line[1:]))
     return lines
 
@@ -726,6 +741,9 @@ def main(argv):
     ap.add_argument("--report", help="write the problems as grouped markdown to this file")
     args = ap.parse_args(argv)
     root = os.path.abspath(args.root)
+    if args.body_file and not os.path.isfile(args.body_file):
+        print(f"body file does not exist: {args.body_file}; failing closed")
+        return 1
 
     files = args.files
     diff_mode = files is None and not args.all
@@ -754,9 +772,12 @@ def main(argv):
             note_id = m.group(1)
         check_text(text, rel, root, problems, note_id=note_id, near=os.path.dirname(rel))
 
-    if args.body_file and os.path.exists(args.body_file):
+    if args.body_file:
         with open(args.body_file, encoding="utf-8") as f:
-            check_text(f.read(), BODY_LABEL, root, problems, body=True)
+            # Dependabot's description quotes other projects' release notes, whose
+            # comments and checklists are not scaffolding anyone here left behind.
+            check_text(f.read(), BODY_LABEL, root, problems, body=True,
+                       scaffolding=args.pr_author != attribution.DEPENDABOT)
 
     if args.pr_author:
         added = added_fieldnotes(args.base, root)

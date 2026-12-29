@@ -230,7 +230,7 @@ def test_rescore_refuses_an_envelope_that_does_not_match_its_own_hash(run, tmp_p
 
 def test_a_changed_suite_is_a_note_not_a_problem(run, tmp_path, capsys):
     env = json.loads((run / "envelope.json").read_text())
-    env["task_version"] = "an older version"
+    env["task_version"] = "0.2.0-draft"  # judged by the same rules; under v0.1 it would have been by other ones
     code, report = rescore(run, tmp_path, capsys, env=rehash(env))
     assert code == 0 and report["problems"] == []
     assert any(n.startswith("task_version differs") for n in report["notes"])

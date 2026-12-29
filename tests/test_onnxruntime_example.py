@@ -83,3 +83,34 @@ def test_it_refuses_what_it_cannot_decode_exactly(example):
     for bad in ({"w0": np.full((3, 2), 0.5)}, {"w1": np.full((2, 1), 2.0**22)}):
         with pytest.raises(ValueError, match="exact"):
             decoder.session(w | bad)
+
+
+def test_it_builds_an_attention_and_a_convolution_network_with_float_weights(example):
+    """Every kind of attribute and weight, in a network whose results do not depend on the batch."""
+    _, decoder = example
+    rng = np.random.default_rng(3)
+    w = {"embed": rng.normal(0, 0.3, (24, 4 * 16)), "tokens": np.array([0, 4, 16]), "key": rng.normal(0, 0.3, (16, 16)),
+         "scale": np.ones(16), "kernel": rng.normal(0, 0.3, (2, 4, 3)), "flat": np.array([0, -1]),
+         "out": rng.normal(0, 0.3, (2 * 16, 3))}
+    network = decoder.model(
+        nodes=[("MatMul", ["dets", "embed"], "e"), ("Reshape", ["e", "tokens"], "x"),
+               ("LayerNormalization", ["x", "scale"], "n", {"axis": -1, "epsilon": 1e-5}),
+               ("MatMul", ["n", "key"], "k"), ("Transpose", ["n"], "nt", {"perm": [0, 2, 1]}),
+               ("MatMul", ["k", "nt"], "a"), ("Softmax", ["a"], "p", {"axis": -1}), ("MatMul", ["p", "n"], "y"),
+               ("Conv", ["y", "kernel"], "c", {"pads": [1, 1], "auto_pad": "NOTSET"}),
+               ("LeakyRelu", ["c"], "r", {"alpha": 0.1}), ("Reshape", ["r", "flat"], "f"), ("MatMul", ["f", "out"], "logits")],
+        weights=w, inputs={"dets": ["shots", 24]}, outputs={"logits": ["shots", 3]})
+    options = decoder.onnxruntime.SessionOptions()
+    options.intra_op_num_threads = options.inter_op_num_threads = 1
+    session = decoder.onnxruntime.InferenceSession(network, options, providers=["CPUExecutionProvider"])
+    dets = (rng.random((300, 24)) < 0.2).astype(np.float32)
+
+    def run(a):
+        return session.run(["logits"], {"dets": a})[0]
+    whole = run(dets)
+    assert whole.shape == (300, 3) and np.unique(whole > 0).size == 2
+    order = rng.permutation(300)
+    # Predictions, not logits: a CPU on which the last bit of a sum moves is not a fault of the builder.
+    assert ((run(dets[order]) > 0) == (whole[order] > 0)).all()
+    for size in (1, 7, 64):
+        assert ((np.vstack([run(dets[i:i + size]) for i in range(0, 300, size)]) > 0) == (whole > 0)).all()

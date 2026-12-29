@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: tests/test_check_added_blobs.py
-#   commit: f80f39f50670e658179f6884896e9714d8677693
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: per-name caps for submission.json, .py modules and weights; weights in a submission directory are the one binary exception;
 #     upstream's notes/ and fieldnotes/ size-cap case not ported (no such cap here)
 """Tests for verify/check_added_blobs.py."""

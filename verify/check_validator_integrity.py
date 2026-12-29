@@ -1,6 +1,6 @@
 # Provenance: copied from unitaryfoundation/synthesis-challenge
 #   path: verify/check_validator_integrity.py
-#   commit: 07896f457333dfe81903334aed01090c5ecc182a
+#   commit: f1db4f9bdf684a7c9e82f06eed2b4baf9b363f89
 #   adapted: decoder-challenge's trusted closure: evaluator, runner, container, hostile suite, suite build, pins and build requirements, test requirements, freeze tooling, baselines, the board and the main freeze run;
 #     compiled bytecode that Git tracks fails the check, and so does a Git checkout whose index cannot be read
 """Integrity check for the repo-local production verdict/policy closure (CI).

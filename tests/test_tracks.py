@@ -22,6 +22,7 @@ import ast
 import json
 import pathlib
 import re
+import sys
 
 import pytest
 
@@ -36,7 +37,12 @@ EVALUATE = ast.parse((ROOT / "evaluator" / "evaluate.py").read_text())
 FORMAT_CHECK = ast.parse((ROOT / "verify" / "check_submissions_format.py").read_text())
 BUILD = ast.parse((ROOT / "suite" / "build.py").read_text())
 
-RANKED = list(SUITE["shots_per_basis"])
+sys.path.insert(0, str(ROOT / "evaluator"))
+import categories  # noqa: E402
+
+NAMES = categories.ranked(SUITE)  # one per time category
+RANKED = list(dict.fromkeys(t["id"].rsplit("-", 2)[0] for t in SUITE["tasks"] if t["role"] in ("scored", "reference")))
+LEADERS = json.loads((ROOT / "board" / "leaders.json").read_text())["leaders"]
 
 
 def table(text, first_header):
@@ -127,11 +133,10 @@ def test_the_task_table_matches_the_suite_and_the_manifest():
 
 def test_the_budget_table_matches_the_suite():
     rows = table(TRACKS, "Task | Shots per basis")
-    assert [task_id(r["Task"]) for r in rows] == RANKED
+    assert [task_id(r["Task"]) for r in rows] == NAMES
     for r in rows:
         task = task_id(r["Task"])
-        assert int(number(r["Shots per basis"])) == SUITE["shots_per_basis"][task], task
-        assert int(number(r["Nominal time cap"])) == SUITE["cap_seconds"][task], task
+        assert (number(r["Shots per basis"]), number(r["Nominal time cap"])) == categories.budget(SUITE, task), task
     assert f"one CPU with {SUITE['worker']['memory_mb']:,} MB of memory" in TRACKS
     assert SUITE["worker"]["cpus"] == 1
 
@@ -139,7 +144,7 @@ def test_the_budget_table_matches_the_suite():
 def test_the_cap_paragraph_matches_the_evaluator_and_the_suite():
     text = paragraph(TRACKS, "The cap covers compile and decode")
     multiplier, ceiling = constant("CAP_MULTIPLIER"), constant("CAP_CEILING")
-    (nominal,) = set(SUITE["cap_seconds"].values())
+    (nominal,) = {categories.budget(SUITE, n)[1] for n in NAMES}
     assert f"as {multiplier}× the wall-clock of serial BP+LSD-0" in text
     assert f"held to at most {ceiling}× the nominal cap" in text
     assert f"what {multiplier}× serial BP+LSD-0 decodes in {nominal:,} s" in text
@@ -190,9 +195,10 @@ def test_the_baselines_match_the_suite():
         words = set(re.split(r"[\s,]+", r["Settings"]))
         assert set(re.split(r"[\s,]+", b["settings"])) <= words, name
         if sorted(b["tracks"]) == tracks:
-            assert r["Tasks"] == "all four", name
+            assert r["Tasks"] == "every task", name
         else:
-            assert r["Tasks"] == " ".join(f"`{t}`" for t in RANKED if suite_task(t)["track"] in b["tracks"]), name
+            assert r["Tasks"] in (" ".join(f"`{t}`" for t in RANKED if suite_task(t)["track"] in b["tracks"]),
+                                  "every " + " and ".join(f"`{t}`" for t in b["tracks"]) + " task"), name
     assert f"The BP iteration count is {SUITE['max_iter']}." in TRACKS
     assert f"`max_iter` {MAIN_RUN['max_iter']}" in TRACKS and MAIN_RUN["max_iter"] == SUITE["max_iter"]
     assert f"(`{SUITE['version']}`)" in TRACKS
@@ -206,11 +212,29 @@ def _baseline_label(name):
 def test_the_best_baseline_table_matches_the_main_run():
     rows = table(TRACKS, "Task | Best baseline")
     best = MAIN_RUN["best_baseline"]
-    assert [task_id(r["Task"]) for r in rows] == list(best) == RANKED
+    assert [task_id(r["Task"]) for r in rows] == list(best) == RANKED[:len(best)]
     for r in rows:
         task = task_id(r["Task"])
         assert r["Best baseline"] == _baseline_label(best[task]["baseline"]), task
         assert round(number(r["LFR"]) / 100, 6) == best[task]["lfr"], task
+
+
+def first_record(name):
+    """The setting of a ranked name's first record, by its name in baselines/baselines.py."""
+    return LEADERS[f"{name}|initial"]["decoder"].removeprefix("baselines:")
+
+
+def label(setting):
+    method = "VibeLSD" if setting.startswith("vibelsd") else "Relay-BP"
+    return {"relaybp": "Relay-BP", "ebp_pymatching": "EBP+PyMatching"}.get(setting) or f"{method} `{setting}`"
+
+
+def test_the_table_of_the_first_records_v0_2_added_matches_the_board():
+    rows = table(TRACKS, "Ranked name")
+    assert [task_id(r["Ranked name"]) for r in rows] == [n for n in NAMES if n not in MAIN_RUN["best_baseline"]]
+    for r in rows:
+        setting = first_record(task_id(r["Ranked name"]))
+        assert r["Setting"] == f"`{setting}`" and r["First record"] == label(setting).split(" `")[0]
 
 
 def test_the_readme_task_table_matches_the_suite_and_the_main_run():
@@ -222,10 +246,16 @@ def test_the_readme_task_table_matches_the_suite_and_the_main_run():
         assert int(r["Rounds"]) == distance(suite_task(task)["code"]), task
         assert r["Code"].startswith(f"`{code(task)}`"), task
         assert r["Role"] == ("ranked, reference" if suite_task(task)["role"] == "reference" else "ranked"), task
-        assert int(number(r["Shots per basis"])) == SUITE["shots_per_basis"][task], task
-        label, lfr = r["Best baseline"].rsplit(", ", 1)
-        assert label == _baseline_label(MAIN_RUN["best_baseline"][task]["baseline"]), task
-        assert round(number(lfr) / 100, 6) == MAIN_RUN["best_baseline"][task]["lfr"], task
+        for category in ("10x", "1x"):
+            name, shown, shots = categories.name_in(task, category), r[f"First record, {category}"], r[f"Shots per basis, {category}"]
+            if name not in NAMES:
+                assert (shown, shots) == ("not ranked", "-"), name
+                continue
+            assert int(number(shots)) == categories.budget(SUITE, name)[0], name
+            if name in MAIN_RUN["best_baseline"]:
+                shown, lfr = shown.rsplit(", ", 1)
+                assert round(number(lfr) / 100, 6) == MAIN_RUN["best_baseline"][name]["lfr"], name
+            assert shown == label(first_record(name)), name
 
 
 def test_the_readme_figures_outside_the_tables_match_their_sources():
@@ -236,16 +266,18 @@ def test_the_readme_figures_outside_the_tables_match_their_sources():
     known, extra, smoked = (f"`[[{t['code'].replace('-', ',')}]]`" for t in (kx, out, smoke))
     assert gate["Code"] == (f"single-fault checks on {known}, {extra} and the declared tasks, and a "
                             f"{SUITE['smoke_shots']}-shot {smoked} smoke check")
-    assert (f"passes the single-fault gate (at least {SUITE['known_answer_bar']:.0%} in each of two groups") in README
+    assert (f"passes the single-fault gate (at least {SUITE['known_answer_bar']:.0%} over the declared tasks' groups together ") in README
     assert f"The single-fault gate runs on {known} and the declared `qldpc-memory` tasks" in README
     assert RULES.count(f"{SUITE['known_answer_sample']} faults per group") == 3
     assert f"{extra} twisted-torus bivariate bicycle code at p = {out['p']}" in RULES.replace("undecomposed ", "")
     assert f"on {constant('UNSEEN_SHOTS'):,} shots of a distance-3 unrotated surface code" in RULES
     assert f"(`max_iter` {MAIN_RUN['max_iter']}, both bases pooled)" in README
-    (nominal,) = set(SUITE["cap_seconds"].values())
+    (nominal,) = {categories.budget(SUITE, n)[1] for n in NAMES}
     assert f"The nominal time cap is {nominal:,} s per task." in README
     assert f"the cap is {constant('CAP_MULTIPLIER')}× the wall-clock of serial BP+LSD-0" in README
-    assert (f"family-wise α = {constant('FAMILY_ALPHA')} over the {len(RANKED)} ranked tasks. The relative LFR "
+    sizes = {c: len(n) for c, n in categories.families(NAMES).items()}
+    assert (f"family-wise α = {constant('FAMILY_ALPHA')} over the ranked tasks of its time category: {sizes['10x']} at 10x "
+            f"and {sizes['1x']} at 1x. The relative LFR "
             f"reduction is at least {constant('BAR'):.0%} on seed A") in README
     assert f"rejects at one-sided α = {constant('REPLICATION_ALPHA')} on a second fresh seed" in README
     module, modules, weights = (constant(c, FORMAT_CHECK) / 1e6 for c in
@@ -255,7 +287,8 @@ def test_the_readme_figures_outside_the_tables_match_their_sources():
 
 
 def test_the_tracks_figures_outside_the_tables_match_their_sources():
-    assert f"It is one of the {len(RANKED)} ranked tasks of the significance test" in TRACKS
+    assert len([t for t in RANKED if t.startswith("qldpc-memory.")]) == 7 and "Seven tasks, two of them in the 1x" in TRACKS
+    assert [t for t in RANKED if t not in NAMES] == ["qldpc-memory.90-4-9", "qldpc-memory.104-30-8"]
     assert f"against the {constant('BAR'):.0%} significance bar" in TRACKS
     assert f"The board commits its circuits at p = {constant('P_REF', BUILD)}," in TRACKS
 

@@ -244,8 +244,11 @@ def _tests_scope(tmp_path, files, event="pull_request", merge=True):
 
 @pytest.mark.parametrize("files, run", [
     (["submissions/x/decoder.py", "submissions/x/submission.json"], "false"),
+    (["board/results/x.json"], "false"),
+    (["docs/submissions/x.md"], "false"),
+    (["submissions/x/decoder.py", "board/results/x.json"], "false"),
     (["submissions/x/decoder.py", "suite.json"], "true"),
-    (["submissions.py"], "true"), (["docs/submissions/x.md"], "true"), (["board/results/x.json"], "true"), ([], "true")])
+    (["submissions.py"], "true"), (["README.md"], "true"), (["RULES.md"], "true"), ([], "true")])
 def test_only_a_pull_request_that_changes_nothing_but_submissions_skips_the_tests(tmp_path, files, run):
     assert _tests_scope(tmp_path, files) == f"run={run}"
 
@@ -764,7 +767,9 @@ def run_plan(tmp_path, rerun, unclaimed="false", **fields):
     cand = tmp_path / "candidate" / "submissions" / "my-decoder"
     shutil.copytree(sub, cand)
     doc = json.loads((cand / "submission.json").read_text())
-    doc.update(submission_id="my-decoder", authors=["@alice"], **fields)
+    version = json.loads((ROOT / "suite" / "suite.json").read_text())["version"]
+    doc.update(submission_id="my-decoder", authors=["@alice"], challenge_version=version,
+               task_ids=[f"{t.split('@')[0]}@{version}" for t in doc["task_ids"]], **fields)
     doc.pop("baseline")
     (cand / "submission.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
     (tmp_path / "evaluator").symlink_to(ROOT / "evaluator")
@@ -781,9 +786,8 @@ def test_the_plan_step_writes_the_matrix_and_passes_no_rerun_by_default(tmp_path
     assert p.returncode == 0, p.stderr
     outputs = dict(line.split("=", 1) for line in out.splitlines())
     assert json.loads(outputs["matrix"])["include"]
-    assert outputs["leader"] == outputs["matrix"]  # the reigning records decode every shard the entry does
-    # Nothing is drawn or reported before suite version 0.2.
-    assert json.loads(outputs["held_out"]) == json.loads(outputs["reported"]) == {"include": []}
+    assert json.loads(outputs["leader"]) == {"include": []}  # it claims nothing, so no reigning record is decoded
+    assert json.loads(outputs["held_out"])["include"] and json.loads(outputs["reported"])["include"]
     assert json.loads((tmp_path / "candidate" / "plan.json").read_text())["rerun"] is False
 
 

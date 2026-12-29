@@ -258,6 +258,7 @@ class Runner:
         self.limits = dict(memory_mb=w["memory_mb"], cpus=w["cpus"], pids=w["pids"])
         if categories.in_force(suite()["version"]):  # Docker's defaults for a tmpfs, by name from version 0.2
             self.limits["tmp_options"] = ",noexec,nosuid,nodev"
+            self.limits["tmp_mb"] = 256  # numba's cache and an onnxruntime model can need more than 64 MB
 
     def run(self, submission, decoder, models, dets, cap_s):
         """models: {basis: dem text}; dets: {basis: packed array}.
@@ -389,7 +390,7 @@ def calibrate_cap(run, tids, dets, shots, nominal, multiplier=CAP_MULTIPLIER):
 
 
 # (track, name of the check, suite.json's list of its models): the undecomposed code in no task that a `general`
-# entry on the track is tested on. color-memory has tasks from suite version 0.2 (suite/next.json).
+# entry on the track is tested on. color-memory has tasks from suite version 0.2.
 OUT_OF_SUITE = (("qldpc-memory", "out_of_suite_qldpc", "out_of_suite_tasks"),
                 ("color-memory", "out_of_suite_color", "out_of_suite_color_tasks"))
 
