@@ -11,7 +11,8 @@ are only reported today go beyond that: a non-CSS code
 two surface codes ([#281](https://github.com/unitaryfoundation/decoder-challenge/issues/281)). Both are
 proposed as ranked tasks, so I checked how well they separate the baselines.
 
-- **The non-CSS code looks ready for the 1x time category.** For 10x it needs slightly more noise.
+- **The non-CSS code looks ready for the 1x time category, and at p = 0.0035 for 10x too.** The second rate was tested
+  after the first version of this note.
 - **The transversal CNOT is not ready.** Nothing I tried both beats the reference decoder and is
   fast enough.
 
@@ -34,11 +35,29 @@ All three Relay-BP settings beat BP+LSD-0 on the same shots.
 
 - **At 1x**, `relay_nconv1` is a natural first record. It is fast, and it fails often enough that
   an improvement of about 7% should be detectable.
-- **At 10x**, the pinned baseline fails so rarely that only an improvement of about 30% would be. A test at
-  p = 0.0035 would show whether a little more noise fixes that.
+- **At 10x**, the pinned baseline fails so rarely that only an improvement of about 30% would be.
 
 Both percentages rest on the shot budgets estimated in the issue, which have not been measured.
 One shot took 56 seconds, so the slowest shots also need a look in the worker container.
+
+### The same code at p = 0.0035
+
+A little more noise helps the 10x category. 2,400 shots:
+
+| Decoder | Failures | Failure rate (95% interval) | Relative time |
+| --- | ---: | --- | ---: |
+| Relay-BP, slowest (`relay_n30_g010_sf`) | 54 | 2.3% (1.7% to 2.9%) | 3.5 |
+| Relay-BP, slower (`relay_n10_g065_sf`) | 73 | 3.0% (2.4% to 3.8%) | 1.5 |
+| Relay-BP, fast (`relay_nconv1`) | 94 | 3.9% (3.2% to 4.8%) | 0.62 |
+| Relay-BP, faster (`relay_n1_g035_sf`) | 132 | 5.5% (4.7% to 6.5%) | 0.20 |
+| BP+LSD-0 | 192 | 8.0% (7.0% to 9.2%) | 1 |
+
+- **There is a clear first record in each category:** `relay_nconv1` at 1x and `relay_n30_g010_sf` at 10x. Every gap
+  in the table is larger than chance would easily explain (p = 0.02 or less, not corrected for the number of comparisons).
+- **An official run should detect an improvement of about 6% at 1x, and 10% to 19% at 10x.** Both are estimates
+  from the laptop's times.
+- **The time of `relay_nconv1` needs checking on a GitHub runner.** Its average depends on a few very slow shots: between
+  batches of 100 shots, its relative time ranged from 0.13 to 1.40, and the 1x limit is 1.05.
 
 ## Transversal CNOT between two surface codes
 
@@ -65,6 +84,6 @@ correlated mode cannot read this task's error model.
 
 ## What I would do next
 
-1. Time the non-CSS task in the worker container on a GitHub runner, and test it at p = 0.0035.
+1. Time the non-CSS task in the worker container on a GitHub runner, at p = 0.0035.
 2. Look for a Relay-BP setting on the CNOT task that stays under 10x and beats BP+LSD-0.
 3. Decide which track each task belongs to. These runs do not settle that.
