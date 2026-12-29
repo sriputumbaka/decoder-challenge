@@ -4,6 +4,14 @@ One section per suite version, newest first. It lists what changes how a result 
 
 A version is frozen by the commit that sets `frozen` in `suite/suite.json`, and its section here names the pull request. The `official/<id>/<run>` tags are not versions: each holds the archived arrays of one official run.
 
+## 0.3.0, planned
+
+Not in force. These changes apply once `version` in `suite/suite.json` is 0.3.0 or later.
+
+### Reported-only tasks
+
+- A reported-only task can be open to entries of more than one track. `transversal-cnot.50-2-5`, on the qLDPC track, is also decoded by `general` entries on the `surface-memory` track. Its model is not decomposed into edges, so a matching decoder that needs that is shown as DNF there, with no other effect ([#281](https://github.com/unitaryfoundation/decoder-challenge/issues/281)).
+
 ## 0.2.0
 
 Frozen from the start: the commit that set this version kept `frozen` ([#218](https://github.com/unitaryfoundation/decoder-challenge/issues/218)). Results judged under an earlier version keep their verdicts. [RULES.md](RULES.md) ("From v0.1 to v0.2") says what else carries over. What is not listed here is as in 0.1.0.

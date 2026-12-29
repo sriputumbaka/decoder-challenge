@@ -859,7 +859,7 @@ def reported_section(results):
     """The reported-only tasks an official run decoded, or nothing. Never ranked."""
     if not results:
         return ""
-    rows, drifted = [], False
+    rows, drifted, refused = [], False, False
     for name, r in sorted(results.items()):
         if r.get("missing"):
             rows.append([esc(name), "-", f"No result: {esc(r['missing'])}", "-", "-"])
@@ -870,10 +870,14 @@ def reported_section(results):
             drifted, about = True, f"{about} <b>Mismatched model.</b>"
         own, base = (f"DNF: {esc(d.get('error') or 'no result')}" if d.get("dnf") else _counts(d["pooled"])
                      for d in (cl, ref))
+        refused = refused or bool(cl.get("dnf") and not cl.get("timed_out"))
         rows.append([f"{esc(name)}<br>{about}", f"{r['p']:g}", own, f"{esc(ref['id'])}: {base}",
                      f"{pair['wins']:,} / {pair['losses']:,}" if pair else "-"])
     note = (" On a task marked <b>mismatched model</b>, the shots were sampled from another circuit than the one "
             "the decoders' error model describes, and p is the model's." if drifted else "")
+    note += (" A decoder that stops with an error is shown as DNF, with the end of its message. Some decoders cannot "
+             "read every task's error model: a matching decoder may need errors that are decomposed into edges."
+             if refused else "")
     return ("<h2>Reported-only tasks</h2><p>Reported, never ranked: nothing here counts towards a record, a claim or "
             f"validity. Both decoders ran on the same shots.{note}</p>"
             + board_table([("Task", "Task", ""), ("p", "p", "num"), ("This entry, LFR", "This entry, LFR", "num"),
