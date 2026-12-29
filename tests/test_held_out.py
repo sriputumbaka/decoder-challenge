@@ -64,6 +64,25 @@ def test_the_pool_has_more_codes_than_a_run_draws():
         assert POOL["shots_per_basis"][track] > 0
 
 
+def test_from_v0_3_each_qldpc_code_has_a_budget_of_its_own():
+    qldpc = {held_out.name(e) for e in POOL["codes"] if e["track"] == "qldpc-memory"}
+    assert set(POOL["budgets"]) == {"0.3"} and set(POOL["budgets"]["0.3"]) == qldpc
+    assert all(100 <= n <= 1000 and n % 50 == 0 for n in POOL["budgets"]["0.3"].values())
+    for e in POOL["codes"]:
+        track = POOL["shots_per_basis"][e["track"]]
+        assert held_out.shots_per_basis(e, "0.2.0", POOL) == track
+        assert held_out.shots_per_basis(e, "0.3.0", POOL) == POOL["budgets"]["0.3"].get(held_out.name(e), track)
+
+
+def test_the_decode_takes_the_budget_of_the_suite_version(tiny, monkeypatch):
+    doc = json.loads(held_out.POOL.read_text())
+    held_out.POOL.write_text(json.dumps({**doc, "budgets": {"0.3": {CODE: 50}}}))
+    live = evaluate.suite()
+    for version, shots in (("0.2.0", 200), ("0.3.0", 50)):
+        monkeypatch.setattr(evaluate, "suite", lambda version=version: {**live, "version": version})
+        assert json.loads((decode(tiny) / "result.json").read_text())["shots_per_basis"] == shots
+
+
 def test_the_reference_and_the_entry_fit_one_job():
     # official.yml gives the held-out job 350 minutes; the entry's cap follows the reference's wall-clock.
     assert POOL["reference_cap_seconds"] * (1 + evaluate.CAP_MULTIPLIER) <= (350 - 15) * 60
