@@ -116,7 +116,10 @@ as likely as the others.
 
 - **EBP+PyMatching leads at bias 10**, at both rates (p = 0.005 or less against each other decoder). At bias 100 its lead over
   correlated PyMatching is weaker at p = 0.007 (p = 0.03) and absent at 0.005.
-- **Every decoder tested fits the 1x category.** Slower ones, for 10x, have not been tried.
+- **Every decoder in the table fits the 1x category.**
+- **A slower Relay-BP does not help at 10x.** `relay_surface_nconv5` ran on the first 10,000 shots at p = 0.007 and took 1.3 to 1.5 times as
+  long as BP+LSD-0. It failed 290 times at bias 10, against 214 for EBP+PyMatching, and 181 times against 133 at bias 100
+  (p below 0.0001 for both). So EBP+PyMatching would hold the first record in both categories.
 - **Bias 10 at p = 0.007 is the best candidate.** The decoders are furthest apart there in numbers of failures. An
   official 1x run should be able to detect an improvement of 5% to 6%, an estimate that scales the laptop's times
   to a GitHub runner.
@@ -127,7 +130,6 @@ The p-values here are not corrected for the number of comparisons.
 
 ## What I would do next
 
-1. Try slower decoders on the XZZX task.
-2. Run more shots of the biased task before choosing its 1x record.
+Run more shots of the biased task before choosing its 1x record.
 
 The tasks have since been [timed on GitHub's runners](2026-12-30-timing-v03-candidates.md). All fit their time limits.
