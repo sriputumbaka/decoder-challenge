@@ -81,6 +81,7 @@ Frozen from the start: the commit that set this version kept `frozen` ([#218](ht
 ### Held-out codes
 
 - Each official run of a `general` entry also scores it on codes drawn at random from a public pool, `suite/held_out.json`, next to serial BP+LSD-0 on the same shots. The results are reported and never ranked ([#138](https://github.com/unitaryfoundation/decoder-challenge/issues/138)).
+- If a held-out job is lost, the run is still judged and published, and the entry's page shows the gap. Before 30 December 2026, the run stopped there until the job was rerun. No published result is affected ([#331](https://github.com/unitaryfoundation/decoder-challenge/issues/331)).
 
 ### Reported-only tasks
 

@@ -290,7 +290,7 @@ def test_a_model_that_is_not_the_pinned_one_is_refused(tiny):
         decode(tiny)
 
 
-def test_a_lost_held_out_job_stops_final_and_failed_checks_need_none(tiny):
-    with pytest.raises(SystemExit, match="held-out decode of surface-memory.9-1-3 is missing"):
-        adjudicate(tiny)
+def test_a_lost_held_out_job_leaves_a_gap_and_failed_checks_need_none(tiny):
+    env = adjudicate(tiny)
+    assert env["held_out"] == {CODE: {"missing": "its job left no result"}}
     assert "held_out" not in adjudicate(tiny, checks=False)
