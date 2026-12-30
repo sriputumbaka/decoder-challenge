@@ -417,14 +417,15 @@ def test_entry_page_shows_the_held_out_codes_and_the_board_does_not(tmp_path):
         return {"p": 0.004, "decoders": {"claimant": claimant, "reference": more.pop("reference", {"dnf": False, "pooled": pooled(40, 600)})}, **more}
     codes = {"qldpc-memory.48-8-6-b": held({"dnf": False, "pooled": pooled(30, 600)}, paired={"wins": 13, "losses": 3}),
              "qldpc-memory.60-4-8": held({"dnf": True, "error": "timed out <b>"}),
-             "qldpc-memory.40-6-6": held({"dnf": False, "pooled": pooled(12, 600)}, reference={"dnf": True, "error": "slow"})}
+             "qldpc-memory.40-6-6": held({"dnf": False, "pooled": pooled(12, 600)}, reference={"dnf": True, "error": "slow"}),
+             "qldpc-memory.44-4-7": {"missing": "its job left no result"}}
     add_entry(root, "gen", {QL: task_result(QL, pooled(30))}, extra_env={"held_out": codes})
     add_entry(root, "old", {QL: task_result(QL, pooled(30))})
     build.build(tmp_path / "out", root=root)
     page = read(tmp_path, "entries/gen.html")
     assert "<h2>Held-out codes</h2>" in page and "never ranked" in page
     assert "5.00% (30 / 600)" in page and "6.67% (40 / 600)" in page and "13 / 3" in page
-    assert "DNF: timed out &lt;b&gt;" in page and "DNF: slow" in page
+    assert "DNF: timed out &lt;b&gt;" in page and "DNF: slow" in page and "No result: its job left no result" in page
     assert "Held-out codes" not in read(tmp_path, "entries/old.html")
     assert "48-8-6-b" not in read(tmp_path, "index.html")
 

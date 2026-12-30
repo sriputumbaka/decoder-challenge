@@ -840,6 +840,9 @@ def held_out_section(held):
         return ""
     rows = []
     for code, r in sorted(held.items()):
+        if r.get("missing"):
+            rows.append([esc(code), "-", f"No result: {esc(r['missing'])}", "-", "-"])
+            continue
         cl, ref = r["decoders"]["claimant"], r["decoders"]["reference"]
         pair = r.get("paired")
         rows.append([esc(code), f"{r['p']:g}",

@@ -1036,16 +1036,13 @@ def cmd_reported(args):
 
 
 def load_held_out(results, codes):
-    """{code: result} of the codes the plan drew. A missing one is a lost job, never a result."""
+    """{code: result} of the codes the plan drew. A lost job leaves {"missing": why} in its place, as in
+    load_reported: these results change no verdict, so a gap in them holds none up."""
     out = {}
     for c in codes:
         p = pathlib.Path(results) / held_out.unit(c) / "result.json"
-        if not p.exists():
-            raise SystemExit(f"the held-out decode of {c} is missing: rerun the failed held-out job, then this one")
-        r = json.loads(p.read_text())
-        if r.get("code") != c:
-            raise SystemExit(f"{p.parent.name} holds a result of {r.get('code')!r}")
-        out[c] = r
+        r = json.loads(p.read_text()) if p.exists() else {}
+        out[c] = r if r.get("code") == c else {"missing": "its job left no result"}
     return out
 
 

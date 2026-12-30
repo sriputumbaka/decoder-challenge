@@ -715,9 +715,7 @@ jobs:
   final:
     needs: [prepare, checks, held-out, reported, decide-a, stage-b, leader-b, rerun-b, plan-is-b, is-b]
     if: >-
-      always() && (inputs.shared == 'publish' || inputs.shared != 'decode' && needs.decide-a.result == 'success'
-      && (needs.held-out.result == 'success' || needs.checks.outputs.passed != 'true'
-      || fromJSON(needs.prepare.outputs.held_out).include[0] == null) && (
+      always() && (inputs.shared == 'publish' || inputs.shared != 'decode' && needs.decide-a.result == 'success' && (
       fromJSON(needs.decide-a.outputs.matrix).include[0] == null
       || (needs.stage-b.result == 'success' && needs.leader-b.result == 'success'
       && needs.plan-is-b.result == 'success'
