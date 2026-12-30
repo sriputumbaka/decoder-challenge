@@ -136,7 +136,7 @@ Requests for a compiled package come in through the package request form ([`.git
 
   If a hash differs, decode the same shots in the current image on the same machine. If that gives the archived hash, the new image changes results, and it needs a new suite version. If it gives the new hash, the machine is the cause.
 
-If all of it holds, the suite version stays, and the package goes in as any image change does: a pull request that edits the requirements and sets `worker_image` to null, then publish and pin as above. Wait until no official run is in progress or waiting, and add several approved packages in one image rather than one image each. Name the package and its version in `CHANGELOG.md`. No package joins under this process before v0.2.
+If all of it holds, the suite version stays, and the package goes in as any image change does: a pull request that edits the requirements and sets `worker_image` to null, then publish and pin as above. Wait until no official run is in progress or waiting, and add several approved packages in one image rather than one image each. Name the package and its version in `CHANGELOG.md`.
 
 An approved package stays in the image while any entry on the board uses it. If a security problem forces its removal, that is a new suite version.
 
