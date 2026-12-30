@@ -87,5 +87,6 @@ they would be equal, so an official run would decode about half as many shots as
 
 ## What I would do next
 
-1. Time the Gross code on a GitHub runner, with BP+LSD-0 at p = 0.003 only.
-2. Time `[[150,30,8]]` there at p = 0.0025, with BP+LSD-0 and `relay_n1_g035_sf`, to see whether it keeps to the 1x limit.
+Try Relay-BP on the Gross code. Both codes have since been [timed on GitHub's runners](2026-12-30-timing-v03-candidates.md).
+`relay_n1_g035_sf` keeps to the 1x limit on `[[150,30,8]]`, at 0.37 to 0.56 in five jobs. At 10x that code is weaker than
+estimated above: improvements of 17% to 31%, not 14% to 25%.

@@ -83,3 +83,5 @@ CNOT at 1x, where the reference decoder is timed against itself. That leaves out
 - **`[[49,1,7]]` at p = 0.0012.** It is the weaker of the two low rates, and one is enough.
 - **`[[25,1,5]]` at p = 0.001.** It is measured very precisely, but the code is small, and `[[49,1,7]]` at p = 0.0015 asks the same question.
 - **Erasure on `[[30,4,6]]` at 10x.** Only improvements of 19% or more would show.
+- **`[[150,30,8]]` at 10x.** An official run would see about 164 failures, so only improvements of 17% to 31% would show.
+  Its slow decoders were not timed on GitHub. This is a close call: `[[56,6,7]]`, which is ranked at 10x, is about as weak.
