@@ -208,7 +208,8 @@ def test_the_v01_config_times_the_proposed_1x_records_on_the_tasks_of_the_suite(
 V03 = {"erasure.49-1-7": {0.02}, "erasure.30-4-6": {0.01}, "si1000.30-4-6": {0.0025}, "noncss-memory.108-12-6": {0.0035},
        "biased.48-4-7": {0.003},
        "transversal-cnot.50-2-5": {0.003}, "qldpc-memory.72-12-6": {0.003}, "qldpc-memory.102-8-6": {0.003},
-       "qldpc-memory.144-12-12": {0.003}, "qldpc-memory.150-30-10": {0.002}, "surface-memory.49-1-7": {0.0015, 0.0012},
+       "qldpc-memory.144-12-12": {0.003}, "qldpc-memory.150-30-10": {0.002}, "xzzx-memory.49-1-7": {0.007},
+       "surface-memory.49-1-7": {0.0015, 0.0012},
        "surface-memory.25-1-5": {0.001}}
 
 
