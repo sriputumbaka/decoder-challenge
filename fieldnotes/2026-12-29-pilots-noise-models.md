@@ -95,8 +95,9 @@ For the 10x category I tried two slower settings on 1,050 of those shots:
 
 `relay_n30_g010_bb` clearly leads, against `relay_n10_g065_sf` (p = 0.006) and `relay_nconv1` (p = 0.0009). It is the
 natural first record at 10x. The 10-solution setting gains nothing over the fast one, which takes an eighth of its time.
-An official run at 10x would see about 220 failures, enough to detect an improvement of 15% to 27%. That is an
-estimate too, and it rests on 14 failures.
+But 10x looks too weak to rank: timed on GitHub's runners, an official run would see about 130 failures, enough to detect
+only an improvement of 19% to 35% ([timing note](2026-12-30-timing-v03-candidates.md)). An earlier version of this note
+said 14% to 26%, from the laptop's times.
 
 ## Biased noise on the XZZX surface code
 
@@ -126,7 +127,7 @@ The p-values here are not corrected for the number of comparisons.
 
 ## What I would do next
 
-1. Time the erasure, SI1000 and XZZX tasks in the worker container on a GitHub runner. This sets how
-   many shots an official run can decode, and so how small an improvement it can detect.
-2. Try slower decoders on the XZZX task.
-3. Run more shots of the biased task before choosing its 1x record.
+1. Try slower decoders on the XZZX task.
+2. Run more shots of the biased task before choosing its 1x record.
+
+The tasks have since been [timed on GitHub's runners](2026-12-30-timing-v03-candidates.md). All fit their time limits.
