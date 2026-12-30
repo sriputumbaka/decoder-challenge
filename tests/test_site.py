@@ -2013,7 +2013,7 @@ def test_the_home_page_sums_the_board_up_in_four_figures(tmp_path):
     build.build(tmp_path / "out", root=root)
     index = read(tmp_path, "index.html")
     cards, stats = stat_cards(index), json.loads(read(tmp_path, "stats.json"))
-    assert cards["official results"] == ("3", "2 submitted, 1 pinned baseline")
+    assert cards["official results"] == ("3", "2 submitted, 1 pinned baseline, 1 of them draft")
     assert cards["significant records"] == ("2", "every record, 1 of them draft")
     assert stats["significant_records"] == 2
     tasks = site_data.categories.tasks_of(site_data.load_board(root)["tasks"])
@@ -2190,6 +2190,22 @@ def test_the_rules_page_draws_the_conditions_of_the_version_in_force(tmp_path, v
     assert "&alpha; = 0.01" in flow and "&alpha; = 0.05" in flow and "by 5% or more" in flow
     assert ("<b>From suite version 0.2,</b> one more step" in page) == (steps == 3)
     assert ("id=time-category" in read(tmp_path, "glossary.html")) == (steps == 4)
+
+
+def test_the_site_states_the_limits_that_rules_md_states(tmp_path):
+    # Site text, rules and code can each be edited alone: these are the figures a submitter plans with.
+    root = tree(tmp_path)
+    build.build(tmp_path / "out", root=root)
+    rules, page = (ROOT / "RULES.md").read_text(), read(tmp_path, "rules.html")
+    c = site_data.categories.CATEGORIES["1x"]
+    limit, stop = f"{c['mean_limit']:g}", f"{c['multiplier']:g}"
+    assert f"at most **{limit}**, on seed A alone and on seeds A and B pooled" in rules
+    assert f"stopped at {stop}× serial BP+LSD-0's time" in rules
+    assert f"family-wise α = {site_explain.FAMILY_ALPHA:g}" in rules
+    assert f"family-wise &alpha; = {site_explain.FAMILY_ALPHA:g}" in page
+    assert "on each of seeds A and B" in read(tmp_path, "glossary.html")
+    assert re.search(rf"at most {re.escape(limit)} times serial BP\+LSD-0's in the same jobs, on seed A alone and on seeds A and B "
+                     rf"together\. A single shard is stopped only at {re.escape(stop)} times", page)
 
 
 BOTH = {"margin": 0.05, "met": True, "bases": {"X": {"reduction": 0.1, "holds": True}, "Z": {"reduction": 0.2, "holds": True}}}
