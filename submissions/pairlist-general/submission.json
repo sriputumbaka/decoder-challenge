@@ -5,11 +5,15 @@
  "track_id": "qldpc-memory",
  "task_ids": [
   "qldpc-memory.102-8-6@0.2.0",
-  "qldpc-memory.56-6-7@0.2.0"
+  "qldpc-memory.56-6-7@0.2.0",
+  "qldpc-memory.102-8-6.1x@0.2.0",
+  "qldpc-memory.56-6-7.1x@0.2.0"
  ],
  "claims": [
   "qldpc-memory.102-8-6",
-  "qldpc-memory.56-6-7"
+  "qldpc-memory.56-6-7",
+  "qldpc-memory.102-8-6.1x",
+  "qldpc-memory.56-6-7.1x"
  ],
  "submission_id": "pairlist-general",
  "authors": [
