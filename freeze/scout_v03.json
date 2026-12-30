@@ -1,11 +1,12 @@
 {
- "_comment": "Timing the candidate tasks of v0.3 in the worker container, run by `freeze/scout.py --config freeze/scout_v03.json time`. Same form as scout.json, and as unofficial. It has the timing stage only: the failure rates were measured on local test runs. Serial BP+LSD-0 is timed on every task, beside the proposed first records. Where two fast settings failed about equally often, the slower one is timed: if it keeps to the 1x limit, so does the other. relay_n1_g035_bb is baselines.relay_nconv1 and relay_n30_g010_bb is the pinned relaybp. transversal-cnot.50-2-5 has no proposed record yet: add it under timing.decoders, and under decoders if it is new. 144-12-12 and 150-30-10 take many seconds per shot, so they get 20 shots per basis and the reference alone (issue #284). The other fixed shots per basis are for decoders whose time varies little from shot to shot: about 100 s each is enough. 150-30-10 is at 0.002, the highest rate scouting/v02/proposed_config.json has for it. noncss-memory.108-12-6 is at 0.0035, not the 0.003 of suite/reported.json: at 0.003 the 10x record fails too rarely, and relay_n30_g010_sf failed least of the settings tried at 0.0035 (issue #280). erasure.30-4-6 has gate-only erasure, as erasure.49-1-7 (issue #282). Its 10x setting is provisional: relay_n30_g010_bb had not been tried there. xzzx-memory.49-1-7 is the XZZX surface code with noise of bias 10 (issue #287); its shots per basis are those of surface-memory.49-1-7. 90-4-9 is in scout_v03_90-4-9.json, so that it can run first. The other tasks with noise models or circuits of their own are those of suite/reported.json.",
+ "_comment": "Timing the candidate tasks of v0.3 in the worker container, run by `freeze/scout.py --config freeze/scout_v03.json time`. Same form as scout.json, and as unofficial. It has the timing stage only: the failure rates were measured on local test runs. Serial BP+LSD-0 is timed on every task, beside the proposed first records. Where two fast settings failed about equally often, the slower one is timed: if it keeps to the 1x limit, so does the other. relay_n1_g035_bb is baselines.relay_nconv1 and relay_n30_g010_bb is the pinned relaybp. transversal-cnot.50-2-5 has relay_n20_g010_sf for the 10x category, the best of eleven settings by a small margin; no faster setting beat the reference, which would hold the 1x record itself (issue #281). 144-12-12 and 150-30-10 take many seconds per shot, so they get 20 shots per basis and the reference alone (issue #284). The other fixed shots per basis are for decoders whose time varies little from shot to shot: about 100 s each is enough. 150-30-10 is at 0.002, the highest rate scouting/v02/proposed_config.json has for it. noncss-memory.108-12-6 is at 0.0035, not the 0.003 of suite/reported.json: at 0.003 the 10x record fails too rarely, and relay_n30_g010_sf failed least of the settings tried at 0.0035 (issue #280). erasure.30-4-6 has gate-only erasure, as erasure.49-1-7 (issue #282). Its 10x setting is provisional: relay_n30_g010_bb had not been tried there. xzzx-memory.49-1-7 is the XZZX surface code with noise of bias 10 (issue #287); its shots per basis are those of surface-memory.49-1-7. 90-4-9 is in scout_v03_90-4-9.json, so that it can run first. The other tasks with noise models or circuits of their own are those of suite/reported.json.",
  "reference": "bplsd0",
  "decoders": {
   "bplsd0": "bplsd",
   "relay_n1_g035_bb": "relay_nconv1",
   "relay_n5_g035_bb": "relay_nconv5",
   "relay_n30_g010_bb": "relaybp",
+  "relay_n20_g010_sf": "relay_n20_g010_sf",
   "relay_n30_g010_sf": "relay_n30_g010_sf",
   "ebp_pymatching": "ebp_pymatching"
  },
@@ -42,7 +43,7 @@
    "si1000.30-4-6": ["relay_n1_g035_bb", "relay_n30_g010_bb"],
    "noncss-memory.108-12-6": ["relay_n1_g035_bb", "relay_n30_g010_sf"],
    "biased.48-4-7": ["relay_n1_g035_bb", "relay_n30_g010_bb"],
-   "transversal-cnot.50-2-5": [],
+   "transversal-cnot.50-2-5": ["relay_n20_g010_sf"],
    "qldpc-memory.72-12-6": ["relay_n5_g035_bb"],
    "qldpc-memory.102-8-6": ["relay_n1_g035_bb"],
    "qldpc-memory.144-12-12": [],

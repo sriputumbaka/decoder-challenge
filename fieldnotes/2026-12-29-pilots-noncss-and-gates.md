@@ -76,7 +76,22 @@ A CNOT applied qubit by qubit between two distance-5 surface codes (`transversal
 - PyMatching is fast and much less accurate. The gate creates errors that trigger more than two
   detectors, and PyMatching ignores those.
 
-The first record would therefore be the reference decoder itself. The task is still promising: it is
+A second run, on 30 December, tried eleven Relay-BP settings and BP+LSD-0 on 3,000 new shots. Five of the twelve decoders:
+
+| Decoder | Failures | Failure rate (95% interval) | Relative time |
+| --- | ---: | --- | ---: |
+| Relay-BP, 20 solutions (`relay_n20_g010_sf`) | 364 | 12.1% (11.0% to 13.4%) | 6.5 |
+| Relay-BP, 10 solutions (`relay_n10_g035_sf`) | 380 | 12.7% (11.5% to 13.9%) | 3.3 |
+| BP+LSD-0 | 403 | 13.4% (12.3% to 14.7%) | 1 |
+| Relay-BP, fast (`relay_nconv1`) | 411 | 13.7% (12.5% to 15.0%) | 1.8 |
+| Relay-BP, faster (`relay_n1_g035_sf`) | 450 | 15.0% (13.8% to 16.3%) | 0.34 |
+
+- **Within 10x, `relay_n20_g010_sf` is the best choice, by a small margin.** Compared with BP+LSD-0 on the same shots, p = 0.024.
+  That does not allow for having tried eleven settings, so the lead could still be chance. I chose it on the
+  first half of the shots. On the second half it failed 181 times, against 192 for BP+LSD-0.
+- **Within 1x, nothing beat BP+LSD-0.** The one setting fast enough failed more often (p = 0.011).
+
+The first 1x record would therefore be the reference decoder itself. The task is still promising: it is
 quick to run and fails often, so small improvements would show.
 
 Matching decoders made for transversal gates were not tested. The repository has none, and PyMatching's
@@ -85,5 +100,5 @@ correlated mode cannot read this task's error model.
 ## What I would do next
 
 1. Time the non-CSS task in the worker container on a GitHub runner, at p = 0.0035.
-2. Look for a Relay-BP setting on the CNOT task that stays under 10x and beats BP+LSD-0.
+2. Time `relay_n20_g010_sf` on the CNOT task there too. On the laptop, its relative time ranged from 5.5 to 7.6 between jobs.
 3. Decide which track each task belongs to. These runs do not settle that.
