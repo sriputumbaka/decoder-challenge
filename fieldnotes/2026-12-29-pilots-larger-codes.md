@@ -80,6 +80,9 @@ A second run, on 30 December, used 1,200 shots at p = 0.0025, between the two:
 - **10x category:** BP+LSD-0 is so slow here that an official run would see only about 250 failures. It could detect
   an improvement of 14% to 25%. That is weak, though `[[56,6,7]]`, already ranked at 10x, is no better (17% to 32%).
 
+- **The pinned Relay-BP baseline does not fit here.** `relaybp` ran on the first 400 of these shots. It failed 20 times, against 5 for
+  `relay_n30_g010_sf` (p = 0.0007), and took 10.7 times as long as BP+LSD-0, over the 10x limit.
+
 These estimates scale the laptop's times to the runners by 2.9.
 
 BP+LSD-0 needs about 4 seconds per shot here, about twice as long as on `[[72,12,6]]`. The issue assumed
@@ -87,5 +90,6 @@ they would be equal, so an official run would decode about half as many shots as
 
 ## What I would do next
 
-1. Time the Gross code on a GitHub runner, with BP+LSD-0 at p = 0.003 only.
-2. Time `[[150,30,8]]` there at p = 0.0025, with BP+LSD-0 and `relay_n1_g035_sf`, to see whether it keeps to the 1x limit.
+Try `relay_n1_g035_sf`, `relay_n10_g065_sf` and `relay_n30_g010_sf` on the Gross code: only `relay_nconv1` was tried. Both codes have since been [timed on GitHub's runners](2026-12-30-timing-v03-candidates.md).
+`relay_n1_g035_sf` keeps to the 1x limit on `[[150,30,8]]`, at 0.37 to 0.56 in five jobs. At 10x that code is weaker than
+estimated above: improvements of 17% to 31%, not 14% to 25%.

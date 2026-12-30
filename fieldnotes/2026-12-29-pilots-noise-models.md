@@ -83,18 +83,21 @@ times scaled to a GitHub runner, an improvement of about 6% should be detectable
 Fast Relay-BP failed on 35 of the first 1,200 shots and 66 of the last 1,200. I found no repeated shots and
 no change of setup between them, so I take it for chance. The order of the decoders is the same in both halves.
 
-For the 10x category I tried two slower settings on 675 of those shots. The run was planned for 1,050 and was not
-finished when I wrote this:
+For the 10x category I tried two slower settings on 1,050 of those shots:
 
 | Decoder | Failures | Failure rate (95% interval) | Relative time |
 | --- | ---: | --- | ---: |
-| Relay-BP, 30 solutions (`relay_n30_g010_bb`) | 10 | 1.5% (0.8% to 2.7%) | 4.3 |
-| Relay-BP, 10 solutions (`relay_n10_g065_sf`) | 21 | 3.1% (2.0% to 4.7%) | 1.6 |
-| Relay-BP, fast (`relay_nconv1`) | 24 | 3.6% (2.4% to 5.2%) | 0.20 |
-| BP+LSD-0 | 65 | 9.6% (7.6% to 12.1%) | 1 |
+| Relay-BP, 30 solutions (`relay_n30_g010_bb`) | 14 | 1.3% (0.8% to 2.2%) | 4.2 |
+| Relay-BP, 10 solutions (`relay_n10_g065_sf`) | 31 | 3.0% (2.1% to 4.2%) | 1.6 |
+| Relay-BP, fast (`relay_nconv1`) | 32 | 3.0% (2.2% to 4.3%) | 0.20 |
+| Relay-BP, faster (`relay_n1_g035_sf`) | 56 | 5.3% (4.1% to 6.9%) | 0.12 |
+| BP+LSD-0 | 91 | 8.7% (7.1% to 10.5%) | 1 |
 
-`relay_n30_g010_bb` leads, clearly against `relay_nconv1` (p = 0.004) and less so against `relay_n10_g065_sf` (p = 0.035).
-An official run at 10x would see about 240 failures, enough to detect an improvement of 14% to 26%.
+`relay_n30_g010_bb` clearly leads, against `relay_n10_g065_sf` (p = 0.006) and `relay_nconv1` (p = 0.0009). It is the
+natural first record at 10x. The 10-solution setting gains nothing over the fast one, which takes an eighth of its time.
+But 10x looks too weak to rank: timed on GitHub's runners, an official run would see about 130 failures, enough to detect
+only an improvement of 19% to 35% ([timing note](2026-12-30-timing-v03-candidates.md)). An earlier version of this note
+said 14% to 26%, from the laptop's times.
 
 ## Biased noise on the XZZX surface code
 
@@ -124,7 +127,7 @@ The p-values here are not corrected for the number of comparisons.
 
 ## What I would do next
 
-1. Time the erasure, SI1000 and XZZX tasks in the worker container on a GitHub runner. This sets how
-   many shots an official run can decode, and so how small an improvement it can detect.
-2. Finish the slower decoders on the qLDPC erasure task, and try some on the XZZX task.
-3. Run more shots of the biased task before choosing its 1x record.
+1. Try slower decoders on the XZZX task.
+2. Run more shots of the biased task before choosing its 1x record.
+
+The tasks have since been [timed on GitHub's runners](2026-12-30-timing-v03-candidates.md). All fit their time limits.

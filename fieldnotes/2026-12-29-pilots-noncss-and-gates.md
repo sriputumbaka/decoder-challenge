@@ -56,8 +56,10 @@ A little more noise helps the 10x category. 2,400 shots:
   in the table is larger than chance would easily explain (p = 0.02 or less, not corrected for the number of comparisons).
 - **An official run should detect an improvement of about 6% at 1x, and 10% to 19% at 10x.** Both are estimates
   from the laptop's times.
-- **The time of `relay_nconv1` needs checking on a GitHub runner.** Its average depends on a few very slow shots: between
-  batches of 100 shots, its relative time ranged from 0.13 to 1.40, and the 1x limit is 1.05.
+- **The time of `relay_nconv1` is fine on a GitHub runner:** 0.33 to 0.46 in five jobs, against a limit of 1.05
+  ([timing note](2026-12-30-timing-v03-candidates.md)). On the laptop it had ranged from 0.13 to 1.40 between batches of 100 shots.
+- **The pinned baseline is no better at 10x.** `relaybp` ran on the first 800 of these shots. It failed on 22, against 19 for
+  `relay_n30_g010_sf` (p = 0.61), and took almost twice as long.
 
 ## Transversal CNOT between two surface codes
 
@@ -99,6 +101,5 @@ correlated mode cannot read this task's error model.
 
 ## What I would do next
 
-1. Time the non-CSS task in the worker container on a GitHub runner, at p = 0.0035.
-2. Time `relay_n20_g010_sf` on the CNOT task there too. On the laptop, its relative time ranged from 5.5 to 7.6 between jobs.
-3. Decide which track each task belongs to. These runs do not settle that.
+Decide which track each task belongs to. These runs do not settle that. Both tasks have since been
+[timed on GitHub's runners](2026-12-30-timing-v03-candidates.md), and both fit their time limits.
