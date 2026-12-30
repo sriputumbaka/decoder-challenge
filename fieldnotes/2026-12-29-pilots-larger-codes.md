@@ -13,7 +13,8 @@ whether decoding is quick enough to collect useful statistics.
 
 - **The Gross code is slow with the circuit we have.** It is not ruled out, but it needs a timing on a GitHub runner.
 - **`[[150,30,8]]` fits at p = 0.0025, for the 1x category.** Its best fast decoder fails on 3.3% of shots, but its
-  time is close to the limit and has to be measured on a GitHub runner. At 10x there would be too few failures.
+  time is close to the limit and has to be measured on a GitHub runner. At 10x it could be ranked too, but only
+  large improvements would show.
 
 These are small local runs, not official results. Times come from a shared laptop. BP+LSD-0 runs about
 three times faster on the GitHub runners.
@@ -77,7 +78,7 @@ A second run, on 30 December, used 1,200 shots at p = 0.0025, between the two:
   about 6% to 8%. Its time is the open question: 0.89 on average, but 0.33 to 2.9 between batches of 50 shots, and the
   limit is 1.05.
 - **10x category:** BP+LSD-0 is so slow here that an official run would see only about 250 failures. It could detect
-  an improvement of 14% to 25%, which is weak.
+  an improvement of 14% to 25%. That is weak, though `[[56,6,7]]`, already ranked at 10x, is no better (17% to 32%).
 
 These estimates scale the laptop's times to the runners by 2.9.
 
