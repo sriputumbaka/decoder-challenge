@@ -219,6 +219,14 @@ def test_an_entry_over_the_limit_is_owed_no_fresh_seed_pair(tmp_path, v02):
     p.write_text(json.dumps(r))
     env = adjudicate(tmp_path, "final", tasks=(FAST,), regime="general")
     assert env["fresh_seed_pair_tasks"] == [] and "1.200 times" in env["verdicts"][FAST]["reason"]
+    # In an attempt's fresh seed pair too, the limit stays the reason, and no seed's DNF is named instead (#331).
+    (tmp_path / "claim.json").write_text(json.dumps({
+        "submission_id": "t", "tasks": [FAST], "claims": [FAST], "training_regime": "general",
+        "protocol_rerun": {"attempt_run_url": "https://example.org/1", "tasks": [FAST]}}))
+    evaluate.main(["adjudicate", "--claim", str(tmp_path / "claim.json"), "--results", str(tmp_path), "--stage", "final",
+                   "--checks", str(tmp_path / "checks.json"), "--out", str(tmp_path)])
+    v = json.loads((tmp_path / "envelope.json").read_text())["verdicts"][FAST]
+    assert "1.200 times" in v["reason"] and "DNF" not in v["reason"]
 
 
 def test_each_category_is_a_holm_family_of_its_own(tmp_path, v02):
