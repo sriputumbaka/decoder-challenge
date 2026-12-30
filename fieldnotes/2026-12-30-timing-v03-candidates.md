@@ -13,7 +13,7 @@ official run can decode, and so how small an improvement it can confirm. Issue
 
 - **Every decoder tried kept to its time limit**, 1.05 times serial BP+LSD-0 at 1x and 10 times at 10x.
 - **Ten candidates look ready to rank**, six of them in both categories. One of the six still needs its first 1x record chosen.
-- **The Gross code `[[144,12,12]]` is feasible at 1x**, but a faster decoder should be tried on it first.
+- **The Gross code `[[144,12,12]]` is feasible at 1x**, but no decoder is known to beat the reference there. Three more settings should be tried first.
 - **Four candidates add little**, for the reasons below.
 
 These are drafts, not official results, and ranking a task is a maintainer's decision.
@@ -75,13 +75,18 @@ CNOT at 1x, where the reference decoder is timed against itself. That leaves out
 
 ## What I would not rank yet
 
-- **The Gross code.** BP+LSD-0 failed on 44 of 200 shots, at 12 seconds a shot. It is easy to
-  measure, but probably easy to beat too. If a better decoder failed on 5%, only improvements of 11% to 20% would show.
-  Relay-BP should be tried on it first.
+- **The Gross code.** BP+LSD-0 failed on 44 of 200 shots, at 12 seconds a shot, and nothing better is known yet.
+  `relay_nconv1` was already tried locally at p = 0.003: it failed on 28 of 40 shots, where BP+LSD-0 failed on 5, and took about 7 times as
+  long ([note](2026-12-29-pilots-larger-codes.md)). Still to try: `relay_n1_g035_sf` for 1x, then
+  `relay_n10_g065_sf` and `relay_n30_g010_sf` to see how far the failure rate can fall. On `[[150,30,8]]` these three
+  beat `relay_nconv1`. If the best decoder failed on 5%, only improvements of 11% to 20% would show.
 - **`[[150,30,10]]`.** It is slower still, and `[[150,30,8]]` covers the same kind of code much better.
-- **`[[102,8,6]]` at p = 0.003.** v0.2 ranks this code at 0.0035 already.
+- **`[[102,8,6]]` at p = 0.003.** v0.2 already ranks this code at a higher rate, but that is also true of `[[72,12,6]]` and
+  the `[[49,1,7]]` surface code above. I suggest one low rate per track, and this one changes least: the best failure rate at 1x falls
+  from 3.1% to 1.4%. On `[[72,12,6]]` it falls from 3.1% to 0.9%, and on `[[49,1,7]]` from 0.35% to 0.12%.
 - **`[[49,1,7]]` at p = 0.0012.** It is the weaker of the two low rates, and one is enough.
 - **`[[25,1,5]]` at p = 0.001.** It is measured very precisely, but the code is small, and `[[49,1,7]]` at p = 0.0015 asks the same question.
 - **Erasure on `[[30,4,6]]` at 10x.** Only improvements of 19% or more would show.
 - **`[[150,30,8]]` at 10x.** An official run would see about 164 failures, so only improvements of 17% to 31% would show.
-  Its slow decoders were not timed on GitHub. This is a close call: `[[56,6,7]]`, which is ranked at 10x, is about as weak.
+  Its slow decoders were not timed on GitHub. On the laptop the best one, `relay_n30_g010_sf`, took 8 to 10 times as long as BP+LSD-0,
+  close to the limit. This is a close call: `[[56,6,7]]`, which is ranked at 10x, is about as weak.
